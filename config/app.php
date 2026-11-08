@@ -43,7 +43,7 @@ return [
 
     /*
     |--------------------------------------------------------------------------
-    | Application URL
+    | Application URL & Scheme Configuration
     |--------------------------------------------------------------------------
     |
     | This URL is used by the console to properly generate URLs when using
@@ -53,6 +53,10 @@ return [
     */
 
     'url' => env('APP_URL', 'http://localhost'),
+
+    'force_https' => env('FORCE_HTTPS', null),
+
+    'scheme' => env('APP_SCHEME', null),
 
     /*
     |--------------------------------------------------------------------------

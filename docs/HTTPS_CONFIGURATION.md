@@ -28,24 +28,15 @@ $middleware->trustProxies(
 );
 ```
 
-### 2. Force HTTPS URL Scheme Middleware (Cloudflare Compatible)
+### 2. Force HTTPS URL Scheme Middleware (Cloudflare Compatible & Configurable via ENV)
 
-Middleware `ForceHttpsScheme` membaca header `CF-Visitor` dari Cloudflare untuk deteksi HTTPS:
+Middleware `ForceHttpsScheme` membaca konfigurasi ENV `FORCE_HTTPS`, `APP_SCHEME`, serta auto-detect header `CF-Visitor` dari Cloudflare:
 
 ```php
 // app/Http/Middleware/ForceHttpsScheme.php
-// Check Cloudflare CF-Visitor header
-$cfVisitor = $request->header('CF-Visitor');
-if ($cfVisitor) {
-    $visitor = json_decode($cfVisitor, true);
-    $isCloudflareHttps = isset($visitor['scheme']) && $visitor['scheme'] === 'https';
-}
-
-// Force HTTPS if CF-Visitor indicates HTTPS OR production
-if ($isCloudflareHttps || config('app.env') === 'production') {
-    URL::forceScheme('https');
-    $request->server->set('HTTPS', 'on');
-}
+// 1. Explicit env configuration (FORCE_HTTPS / APP_SCHEME)
+// 2. Localhost / 127.0.0.1 bypass unless explicitly forced
+// 3. Auto-detect Cloudflare CF-Visitor / X-Forwarded-Proto / app.url https
 ```
 
 ### 3. Update Environment Variables untuk Production
@@ -53,10 +44,10 @@ if ($isCloudflareHttps || config('app.env') === 'production') {
 Pada file `.env` di server production:
 
 ```bash
-# CRITICAL - Set ini ke production agar ForceHttpsScheme aktif
 APP_ENV=production
 APP_DEBUG=false
 APP_URL=https://pos.micel.dev  # Harus HTTPS
+FORCE_HTTPS=true  # Force HTTPS untuk asset & URL generation (set false jika akses via HTTP/local)
 
 # Cookie security untuk HTTPS
 SESSION_DOMAIN=pos.micel.dev
