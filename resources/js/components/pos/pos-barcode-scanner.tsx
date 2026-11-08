@@ -1,6 +1,7 @@
 import * as React from 'react';
 import { Barcode, Search, Sparkles } from 'lucide-react';
 import { Input } from '@/components/ui/input';
+import { useBarcodeScanner } from '@/hooks/use-barcode-scanner';
 
 interface PosBarcodeScannerProps {
     onScan: (barcode: string) => void;
@@ -8,46 +9,73 @@ interface PosBarcodeScannerProps {
     className?: string;
 }
 
+function handleF2Press(e: KeyboardEvent, inputEl: HTMLInputElement | null) {
+    if (e.key !== 'F2') return;
+    e.preventDefault();
+    inputEl?.focus();
+}
+
+function BarcodeField({
+    inputRef,
+    placeholder,
+    value,
+    onChange,
+    onKeyDown,
+    isScanning,
+}: {
+    inputRef: React.RefObject<HTMLInputElement | null>;
+    placeholder: string;
+    value: string;
+    onChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
+    onKeyDown: (e: React.KeyboardEvent<HTMLInputElement>) => void;
+    isScanning: boolean;
+}) {
+    const border = isScanning
+        ? 'border-emerald-500 ring-2 ring-emerald-500/20'
+        : 'border-slate-200 dark:border-neutral-700 focus:border-primary focus:ring-2 focus:ring-primary/20';
+
+    return <Input ref={inputRef} type="text" placeholder={placeholder} value={value} onChange={onChange} onKeyDown={onKeyDown} className={`h-11 w-full pl-11 pr-24 text-sm font-mono tracking-wide rounded-xl border-2 transition-all bg-white dark:bg-neutral-900 shadow-sm ${border}`} />;
+}
+
 export function PosBarcodeScanner({
     onScan,
-    placeholder = 'Scan Barcode Obat (Auto-focus)...',
+    placeholder = 'Scan Barcode Obat (F2)...',
     className,
 }: PosBarcodeScannerProps) {
     const [barcode, setBarcode] = React.useState('');
     const [isScanning, setIsScanning] = React.useState(false);
     const inputRef = React.useRef<HTMLInputElement>(null);
 
-    // Keep focus on barcode input for physical scanner
-    React.useEffect(() => {
-        const focusInput = () => {
-            if (
-                document.activeElement?.tagName !== 'INPUT' &&
-                document.activeElement?.tagName !== 'TEXTAREA' &&
-                document.activeElement?.tagName !== 'BUTTON'
-            ) {
-                inputRef.current?.focus();
-            }
-        };
-
-        focusInput();
-        const interval = setInterval(focusInput, 2000);
-        return () => clearInterval(interval);
-    }, []);
-
-    const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-        if (e.key === 'Enter') {
-            e.preventDefault();
-            if (barcode.trim()) {
-                triggerScan(barcode.trim());
-            }
-        }
-    };
-
     const triggerScan = (code: string) => {
+        if (!code) return;
         setIsScanning(true);
         onScan(code);
         setBarcode('');
         setTimeout(() => setIsScanning(false), 600);
+    };
+
+    useBarcodeScanner({
+        onScan: triggerScan,
+        inputRef,
+    });
+
+    React.useEffect(() => {
+        if (window.matchMedia('(pointer: coarse)').matches) return;
+        inputRef.current?.focus();
+    }, []);
+
+    React.useEffect(() => {
+        const onF2Key = (e: KeyboardEvent) => handleF2Press(e, inputRef.current);
+        window.addEventListener('keydown', onF2Key);
+        return () => window.removeEventListener('keydown', onF2Key);
+    }, []);
+
+    const onPosBarcodeInputKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+        if (e.key !== 'Enter') return;
+        e.preventDefault();
+        const code = barcode.trim();
+        if (!code) return;
+        triggerScan(code);
     };
 
     return (
@@ -58,18 +86,13 @@ export function PosBarcodeScanner({
                         isScanning ? 'text-emerald-500 scale-110' : 'text-slate-400'
                     }`}
                 />
-                <Input
-                    ref={inputRef}
-                    type="text"
+                <BarcodeField
+                    inputRef={inputRef}
                     placeholder={placeholder}
                     value={barcode}
                     onChange={(e) => setBarcode(e.target.value)}
-                    onKeyDown={handleKeyDown}
-                    className={`h-11 w-full pl-11 pr-24 text-sm font-mono tracking-wide rounded-xl border-2 transition-all bg-white dark:bg-neutral-900 shadow-sm ${
-                        isScanning
-                            ? 'border-emerald-500 ring-2 ring-emerald-500/20'
-                            : 'border-slate-200 dark:border-neutral-700 focus:border-primary focus:ring-2 focus:ring-primary/20'
-                    }`}
+                    onKeyDown={onPosBarcodeInputKeyDown}
+                    isScanning={isScanning}
                 />
                 <div className="absolute right-2.5 flex items-center gap-1.5">
                     {isScanning && (

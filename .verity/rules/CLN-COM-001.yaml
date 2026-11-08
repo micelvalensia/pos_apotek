@@ -1,0 +1,46 @@
+id: CLN-COM-001
+name: No Junk Comments or Emojis (Code Comment Hygiene)
+severity: medium
+file_patterns:
+  - "**/*.php"
+  - "**/*.ts"
+  - "**/*.tsx"
+  - "**/*.js"
+  - "**/*.jsx"
+  - "**/*.vue"
+  - "**/*.css"
+criteria: |
+  Komentar dalam kode harus bersih, profesional, berbobot, dan bebas dari emoji serta komentar tidak penting (AI slop / noise).
+
+  Aturan khusus yang wajib dipatuhi:
+  1. DILARANG MEMUAT EMOJI:
+     - Komentar dilarang memuat emoji dekoratif (misal: 🚀, ✅, 💡, 🔥, ⚠️, ❌, 📌, 🎉, dll).
+  2. DILARANG KOMENTAR TIDAK PENTING / RESTAITING THE OBVIOUS:
+     - Jangan mengulang hal yang sudah jelas terbaca dari nama variabel, fungsi, atau sintaks kode (misal: `// Inisialisasi variabel` di atas `let count = 0`, `// User class` di atas `class User`, `// Return result` di atas `return $result`).
+     - Jangan menarasikan langkah sepele satu per satu (misal: `// Step 1: Validate input`, `// Step 2: Query DB`, `// First...`, `// Finally...`).
+     - Hindari label kosong tanpa detail konkret (misal: `// Main logic`, `// Helper function`, `// Handle error`, `// Business logic`).
+     - Hindari banner pemisah dekoratif berlebihan (misal: `// ==================`, `// -----------`).
+     - Hindari penanda penutup kurung/blok (misal: `} // end if`, `// end of function`).
+     - Hindari TODO ambigu tanpa rencana tindakan yang jelas (misal: `// TODO: fix later`).
+  3. KOMENTAR YANG DIANJURKAN & DIPERTAHANKAN:
+     - Menjelaskan *alasan* (WHY) atau niat arsitektural di balik kode, bukan sekadar *apa* (WHAT) yang dilakukan kode.
+     - Menjelaskan batasan domain bisnis apotek (misal: aturan alokasi FEFO, konversi multi-satuan).
+     - Menjelaskan workaround untuk edge case atau batasan library/API pihak ketiga.
+verification:
+  method: hybrid
+  regex_patterns:
+    # 1. Mendeteksi emoji di dalam komentar (//, /*, atau #)
+    - "(\\/\\/|\\/\\*|#).*([\\uD800-\\uDBFF][\\uDC00-\\uDFFF]|[\\u2600-\\u27BF])"
+    # 2. Mendeteksi banner pembatas dekoratif berlebihan (misal: // ================= atau // ----------)
+    - "(\\/\\/|\\/\\*|#)\\s*[=\\-#*~]{4,}"
+    # 3. Mendeteksi workflow narration sepele (misal: // Step 1:, // Langkah 2:)
+    - "(\\/\\/|\\/\\*|#)\\s*([sS][tT][eE][pP]\\s*\\d+|[lL][aA][nN][gG][kK][aA][hH]\\s*\\d+)"
+    # 4. Mendeteksi generic empty labels (misal: // Main logic, // Helper function)
+    - "(\\/\\/|\\/\\*|#)\\s*(?:[cC][oO][rR][eE]|[mM][aA][iI][nN]|[bB][uU][sS][iI][nN][eE][sS][sS])\\s+[lL][oO][gG][iI][cC]"
+    - "(\\/\\/|\\/\\*|#)\\s*(?:[hH][eE][lL][pP][eE][rR]\\s+[fF][uU][nN][cC][tT][iI][oO][nN]|[eE][nN][tT][rR][yY]\\s+[pP][oO][iI][nN][tT])"
+    # 5. Mendeteksi end markers (misal: } // end if, } // end function)
+    - "\\}\\s*(\\/\\/|#)\\s*[eE][nN][dD]\\s+(?:[iI][fF]|[fF][oO][rR]|[wW][hH][iI][lL][eE]|[fF][uU][nN][cC][tT][iI][oO][nN]|[cC][lL][aA][sS][sS]|[sS][wW][iI][tT][cC][hH])"
+evidence_requirements:
+  pass_condition: "Komentar kode hanya menjelaskan alasan (why/intent), batasan bisnis penting, atau tidak ada komentar bertele-tele dan bebas emoji."
+  fail_condition: "Ditemukan komentar yang menggunakan emoji dekoratif atau komentar tidak penting yang sekadar mengulang kode (obvious narration/empty labels/decorative banners)."
+  unknown_condition: "Komentar panjang yang membutuhkan penilaian manual apakah konteks bisnisnya esensial atau redundan."

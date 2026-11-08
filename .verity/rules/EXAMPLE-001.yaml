@@ -1,0 +1,43 @@
+# -----------------------------------------------------------------------------
+# CONTOH FORMAT RULE VERITY (.verity/rules/*.yaml)
+# File ini berfungsi sebagai panduan dan template saat Anda atau AI membuat aturan tim baru.
+# -----------------------------------------------------------------------------
+
+# ID unik untuk rule ini (misal: SEC-001, ARCH-002, CLN-NO-EMOTE)
+id: EXAMPLE-001
+
+# Nama singkat aturan
+name: Example Rule Template
+
+# Tingkat keparahan (Severity):
+# - critical : Pelanggaran fatal (Memblokir git commit secara mutlak)
+# - high     : Pelanggaran serius (Memblokir git commit)
+# - medium   : Pelanggaran moderat (Perlu diperbaiki sebelum merge)
+# - low      : Saran / minor
+severity: medium
+
+# Target file yang diawasi (menggunakan glob pattern).
+# Contoh: ["src/routes/**/*.ts"], ["**/*.tsx"], atau ["**/*"] untuk semua file.
+file_patterns:
+  - "**/*"
+
+# Kriteria aturan dalam bahasa manusia (dibaca oleh developer dan AI Agent)
+criteria: |
+  Jelaskan aturan yang harus dipatuhi oleh kode di sini.
+  Misalnya: "Semua komentar kode harus profesional dan tidak boleh memuat emoji."
+
+# Metode Verifikasi:
+# 1. deterministic : Menggunakan pola regex instan (dieksekusi lokal, 0 token)
+# 2. semantic      : Menggunakan nalar AI Agent (untuk bahasa/logika abstrak)
+# 3. hybrid        : Gabungan regex + evaluasi AI
+verification:
+  method: deterministic
+  # regex_patterns: Daftar regex untuk mendeteksi pelanggaran (opsional jika method: semantic)
+  regex_patterns:
+    - "TODO_REPLACE_WITH_REGEX"
+
+# Persyaratan Bukti (Evidence Requirements)
+evidence_requirements:
+  pass_condition: "Kondisi saat kode dinyatakan lolos aturan."
+  fail_condition: "Kondisi saat kode terbukti melanggar aturan."
+  unknown_condition: "Kondisi ambigu yang membutuhkan tinjauan manual manusia."
