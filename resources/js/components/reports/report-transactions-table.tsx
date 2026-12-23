@@ -1,13 +1,6 @@
 import * as React from 'react';
-import {
-    Banknote,
-    CreditCard,
-    FileText,
-    QrCode,
-    Receipt,
-} from 'lucide-react';
+import { Banknote, CreditCard, FileText, QrCode, Receipt } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
-import { Card, CardContent } from '@/components/ui/card';
 import { DataPagination } from '@/components/ui/data-pagination';
 import {
     Table,
@@ -18,17 +11,55 @@ import {
     TableHeader,
     TableRow,
 } from '@/components/ui/table';
-import { formatCurrency, formatDate } from '@/lib/utils';
+import { formatCurrency } from '@/lib/utils';
 import type { PaginatedData, ReportTransactionItem } from '@/types';
 
 interface ReportTransactionsTableProps {
     transactions: PaginatedData<ReportTransactionItem>;
 }
 
+function PaymentBadge({ method }: { method: string }) {
+    const normalized = method.toLowerCase();
+
+    if (normalized === 'cash') {
+        return (
+            <Badge className="gap-1 border-emerald-300 bg-emerald-50 text-xs font-bold text-emerald-800">
+                <Banknote className="size-3" aria-hidden="true" />
+                <span>TUNAI</span>
+            </Badge>
+        );
+    }
+
+    if (normalized === 'qris') {
+        return (
+            <Badge className="gap-1 border-teal-300 bg-teal-50 text-xs font-bold text-teal-800">
+                <QrCode className="size-3" aria-hidden="true" />
+                <span>QRIS</span>
+            </Badge>
+        );
+    }
+
+    return (
+        <Badge className="gap-1 border-slate-300 bg-slate-100 text-xs font-bold text-slate-800">
+            <CreditCard className="size-3" aria-hidden="true" />
+            <span>{method.toUpperCase()}</span>
+        </Badge>
+    );
+}
+
+function formatDateTime(value: string) {
+    return new Date(value).toLocaleDateString('id-ID', {
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+    });
+}
+
 export function ReportTransactionsTable({
     transactions,
 }: ReportTransactionsTableProps) {
-    // Calculate current page totals
     const pageTotals = React.useMemo(() => {
         return transactions.data.reduce(
             (acc, sale) => {
@@ -40,136 +71,205 @@ export function ReportTransactionsTable({
                     netProfit: acc.netProfit + net,
                 };
             },
-            { revenue: 0, cogs: 0, tax: 0, netProfit: 0 }
+            { revenue: 0, cogs: 0, tax: 0, netProfit: 0 },
         );
     }, [transactions.data]);
 
-    const renderPaymentBadge = (method: string) => {
-        const m = method.toLowerCase();
-        if (m === 'cash') {
-            return (
-                <Badge className="bg-emerald-50 text-emerald-700 border-emerald-200 text-[11px] gap-1 font-bold">
-                    <Banknote className="size-3" />
-                    TUNAI
-                </Badge>
-            );
-        }
-        if (m === 'qris') {
-            return (
-                <Badge className="bg-teal-50 text-teal-800 border-teal-200 text-[11px] gap-1 font-bold">
-                    <QrCode className="size-3" />
-                    QRIS
-                </Badge>
-            );
-        }
-        return (
-            <Badge className="bg-slate-100 text-slate-700 border-slate-200 text-[11px] gap-1 font-bold">
-                <CreditCard className="size-3" />
-                {method.toUpperCase()}
-            </Badge>
-        );
-    };
-
     return (
-        <Card className="border-slate-200/80 dark:border-neutral-800 shadow-sm overflow-hidden bg-white dark:bg-neutral-900">
-            <div className="flex items-center justify-between p-4 border-b border-slate-200/80 dark:border-neutral-800 bg-slate-50/50 dark:bg-neutral-800/40">
+        <section
+            aria-label="Rincian transaksi penjualan"
+            className="overflow-hidden rounded-xl border border-slate-200 bg-white"
+        >
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 bg-slate-50/70 p-4">
                 <div className="space-y-0.5">
-                    <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                        <Receipt className="size-4 text-primary" />
-                        Rincian Transaksi Penjualan & Laba Rugi
-                    </h3>
-                    <p className="text-xs text-slate-500 dark:text-neutral-400">
+                    <h2 className="flex items-center gap-2 text-sm font-bold text-slate-900">
+                        <Receipt className="size-4 text-teal-700" aria-hidden="true" />
+                        <span>Rincian Transaksi Penjualan &amp; Laba Rugi</span>
+                    </h2>
+                    <p className="text-xs text-slate-600">
                         Daftar nota transaksi kasir, rincian obat terjual, dan kalkulasi profitabilitas per nota.
                     </p>
                 </div>
-                <Badge variant="secondary" className="text-xs font-bold">
+                <Badge
+                    variant="secondary"
+                    className="border-slate-300 bg-slate-100 font-mono text-xs font-bold text-slate-800"
+                >
                     Total {transactions.total} Nota
                 </Badge>
             </div>
 
-            <CardContent className="p-0">
+            {/* Mobile Card List */}
+            <div className="space-y-3 p-4 md:hidden">
+                {transactions.data.length > 0 ? (
+                    <>
+                        {transactions.data.map((sale) => {
+                            const netProfit =
+                                sale.total_revenue - sale.total_cogs - sale.tax_amount;
+
+                            return (
+                                <article
+                                    key={sale.id}
+                                    className="space-y-2.5 rounded-xl border border-slate-200 bg-white p-3.5"
+                                >
+                                    <div className="flex items-start justify-between gap-2">
+                                        <div>
+                                            <p className="font-mono text-xs font-bold text-slate-900">
+                                                {sale.invoice_number}
+                                            </p>
+                                            <p className="mt-0.5 text-xs text-slate-600">
+                                                {formatDateTime(sale.created_at)} •{' '}
+                                                {sale.user?.name || 'Kasir'}
+                                            </p>
+                                        </div>
+                                        <PaymentBadge method={sale.payment_method} />
+                                    </div>
+
+                                    {sale.items && sale.items.length > 0 && (
+                                        <div className="flex flex-wrap gap-1">
+                                            {sale.items.map((item, idx) => (
+                                                <span
+                                                    key={idx}
+                                                    className="inline-flex rounded bg-slate-100 px-1.5 py-0.5 text-xs font-medium text-slate-800"
+                                                >
+                                                    {item.product?.name || 'Obat'} ({item.qty}{' '}
+                                                    {item.product_unit?.unit_name || 'Unit'})
+                                                </span>
+                                            ))}
+                                        </div>
+                                    )}
+
+                                    <div className="grid grid-cols-2 gap-2 border-t border-slate-100 pt-2 text-xs">
+                                        <div>
+                                            <span className="text-slate-600">Revenue: </span>
+                                            <strong className="font-mono tabular-nums text-slate-900">
+                                                {formatCurrency(sale.total_revenue)}
+                                            </strong>
+                                        </div>
+                                        <div className="text-right">
+                                            <span className="text-slate-600">Profit: </span>
+                                            <strong className="font-mono tabular-nums text-emerald-800">
+                                                {formatCurrency(netProfit)}
+                                            </strong>
+                                        </div>
+                                    </div>
+                                </article>
+                            );
+                        })}
+
+                        <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs">
+                            <p className="font-bold text-slate-900">
+                                Total Halaman Ini ({transactions.data.length} Nota)
+                            </p>
+                            <div className="mt-1 flex justify-between text-slate-700">
+                                <span>Revenue: {formatCurrency(pageTotals.revenue)}</span>
+                                <span className="font-bold text-emerald-800">
+                                    Profit: {formatCurrency(pageTotals.netProfit)}
+                                </span>
+                            </div>
+                        </div>
+                    </>
+                ) : (
+                    <div className="flex flex-col items-center justify-center gap-1.5 py-10 text-center">
+                        <FileText className="size-8 text-slate-500" aria-hidden="true" />
+                        <p className="text-sm font-semibold text-slate-900">
+                            Tidak ada transaksi ditemukan.
+                        </p>
+                        <p className="text-xs text-slate-600">
+                            Sesuaikan rentang tanggal atau kriteria filter di atas.
+                        </p>
+                    </div>
+                )}
+            </div>
+
+            {/* Desktop Table */}
+            <div className="hidden overflow-x-auto md:block">
                 <Table>
                     <TableHeader>
-                        <TableRow>
-                            <TableHead className="min-w-[140px]">No. Nota</TableHead>
-                            <TableHead className="min-w-[130px]">Waktu</TableHead>
-                            <TableHead className="min-w-[120px]">Kasir</TableHead>
-                            <TableHead className="min-w-[200px]">Item Obat</TableHead>
-                            <TableHead className="min-w-[100px]">Metode</TableHead>
-                            <TableHead className="text-right min-w-[110px]">Revenue (Rp)</TableHead>
-                            <TableHead className="text-right min-w-[110px]">COGS (Rp)</TableHead>
-                            <TableHead className="text-right min-w-[90px]">Pajak (Rp)</TableHead>
-                            <TableHead className="text-right min-w-[120px]">Net Profit (Rp)</TableHead>
+                        <TableRow className="bg-slate-50">
+                            <TableHead className="min-w-[140px] font-bold text-slate-800">
+                                No. Nota
+                            </TableHead>
+                            <TableHead className="min-w-[130px] font-bold text-slate-800">
+                                Waktu
+                            </TableHead>
+                            <TableHead className="min-w-[120px] font-bold text-slate-800">
+                                Kasir
+                            </TableHead>
+                            <TableHead className="min-w-[200px] font-bold text-slate-800">
+                                Item Obat
+                            </TableHead>
+                            <TableHead className="min-w-[100px] font-bold text-slate-800">
+                                Metode
+                            </TableHead>
+                            <TableHead className="min-w-[110px] text-right font-bold text-slate-800">
+                                Revenue (Rp)
+                            </TableHead>
+                            <TableHead className="min-w-[110px] text-right font-bold text-slate-800">
+                                COGS (Rp)
+                            </TableHead>
+                            <TableHead className="min-w-[90px] text-right font-bold text-slate-800">
+                                Pajak (Rp)
+                            </TableHead>
+                            <TableHead className="min-w-[120px] text-right font-bold text-slate-800">
+                                Net Profit (Rp)
+                            </TableHead>
                         </TableRow>
                     </TableHeader>
 
                     <TableBody>
                         {transactions.data.length > 0 ? (
                             transactions.data.map((sale) => {
-                                const netProfit = sale.total_revenue - sale.total_cogs - sale.tax_amount;
+                                const netProfit =
+                                    sale.total_revenue - sale.total_cogs - sale.tax_amount;
 
                                 return (
-                                    <TableRow key={sale.id} className="group">
-                                        {/* Invoice Number */}
-                                        <TableCell className="font-mono text-xs font-bold text-slate-900 dark:text-white">
+                                    <TableRow
+                                        key={sale.id}
+                                        className="transition-colors hover:bg-slate-50/80"
+                                    >
+                                        <TableCell className="font-mono text-xs font-bold text-slate-900">
                                             {sale.invoice_number}
                                         </TableCell>
-
-                                        {/* Date/Time */}
-                                        <TableCell className="text-xs text-slate-600 dark:text-neutral-400">
-                                            {new Date(sale.created_at).toLocaleDateString('id-ID', {
-                                                day: 'numeric',
-                                                month: 'short',
-                                                year: 'numeric',
-                                                hour: '2-digit',
-                                                minute: '2-digit',
-                                            })}
+                                        <TableCell className="text-xs text-slate-700">
+                                            {formatDateTime(sale.created_at)}
                                         </TableCell>
-
-                                        {/* Cashier */}
-                                        <TableCell className="text-xs font-medium text-slate-800 dark:text-neutral-200">
+                                        <TableCell className="text-xs font-medium text-slate-800">
                                             {sale.user?.name || 'Kasir'}
                                         </TableCell>
-
-                                        {/* Items List */}
                                         <TableCell>
-                                            <div className="flex flex-wrap gap-1 max-w-[280px]">
+                                            <div className="flex max-w-[280px] flex-wrap gap-1">
                                                 {sale.items && sale.items.length > 0 ? (
                                                     sale.items.map((item, idx) => (
                                                         <span
                                                             key={idx}
-                                                            className="inline-flex items-center text-[10px] font-medium bg-slate-100 text-slate-700 dark:bg-neutral-800 dark:text-neutral-300 rounded px-1.5 py-0.5"
+                                                            className="inline-flex items-center rounded bg-slate-100 px-1.5 py-0.5 text-xs font-medium text-slate-800"
                                                         >
                                                             {item.product?.name || 'Obat'} ({item.qty}{' '}
                                                             {item.product_unit?.unit_name || 'Unit'})
                                                         </span>
                                                     ))
                                                 ) : (
-                                                    <span className="text-xs text-slate-400">—</span>
+                                                    <span className="text-xs text-slate-600">
+                                                        —
+                                                    </span>
                                                 )}
                                             </div>
                                         </TableCell>
-
-                                        {/* Payment Method */}
-                                        <TableCell>{renderPaymentBadge(sale.payment_method)}</TableCell>
-
-                                        {/* Revenue */}
-                                        <TableCell className="text-right font-mono text-xs font-bold text-slate-900 dark:text-white">
+                                        <TableCell>
+                                            <PaymentBadge method={sale.payment_method} />
+                                        </TableCell>
+                                        <TableCell className="text-right font-mono text-xs font-bold tabular-nums text-slate-900">
                                             {formatCurrency(sale.total_revenue)}
                                         </TableCell>
-
-                                        {/* COGS */}
-                                        <TableCell className="text-right font-mono text-xs font-medium text-slate-500 dark:text-neutral-400">
+                                        <TableCell className="text-right font-mono text-xs font-medium tabular-nums text-slate-700">
                                             {formatCurrency(sale.total_cogs)}
                                         </TableCell>
-
-                                        {/* Tax */}
-                                        <TableCell className="text-right font-mono text-xs text-slate-500 dark:text-neutral-400">
-                                            {sale.tax_amount > 0 ? formatCurrency(sale.tax_amount) : '—'}
+                                        <TableCell className="text-right font-mono text-xs tabular-nums text-slate-700">
+                                            {sale.tax_amount > 0
+                                                ? formatCurrency(sale.tax_amount)
+                                                : '—'}
                                         </TableCell>
-
-                                        {/* Net Profit */}
-                                        <TableCell className="text-right font-mono text-xs font-bold text-emerald-600 dark:text-emerald-400">
+                                        <TableCell className="text-right font-mono text-xs font-bold tabular-nums text-emerald-800">
                                             {formatCurrency(netProfit)}
                                         </TableCell>
                                     </TableRow>
@@ -178,10 +278,15 @@ export function ReportTransactionsTable({
                         ) : (
                             <TableRow>
                                 <TableCell colSpan={9} className="h-40 text-center">
-                                    <div className="flex flex-col items-center justify-center gap-2 text-slate-400 dark:text-neutral-500">
-                                        <FileText className="size-8 stroke-[1.5]" />
-                                        <p className="text-sm font-medium">Tidak ada transaksi ditemukan.</p>
-                                        <p className="text-xs text-slate-400">
+                                    <div className="flex flex-col items-center justify-center gap-2">
+                                        <FileText
+                                            className="size-8 stroke-[1.5] text-slate-500"
+                                            aria-hidden="true"
+                                        />
+                                        <p className="text-sm font-semibold text-slate-900">
+                                            Tidak ada transaksi ditemukan.
+                                        </p>
+                                        <p className="text-xs text-slate-600">
                                             Sesuaikan rentang tanggal atau kriteria filter di atas.
                                         </p>
                                     </div>
@@ -190,32 +295,33 @@ export function ReportTransactionsTable({
                         )}
                     </TableBody>
 
-                    {/* Table Footer: Accumulation of Current Page */}
                     {transactions.data.length > 0 && (
-                        <TableFooter className="bg-slate-50 dark:bg-neutral-800/60 font-semibold border-t-2 border-slate-200 dark:border-neutral-700">
+                        <TableFooter className="border-t-2 border-slate-200 bg-slate-50 font-semibold">
                             <TableRow>
-                                <TableCell colSpan={5} className="text-xs text-slate-700 dark:text-neutral-300">
+                                <TableCell colSpan={5} className="text-xs text-slate-800">
                                     Total Halaman Ini ({transactions.data.length} Nota):
                                 </TableCell>
-                                <TableCell className="text-right font-mono text-xs font-bold text-slate-900 dark:text-white">
+                                <TableCell className="text-right font-mono text-xs font-bold tabular-nums text-slate-900">
                                     {formatCurrency(pageTotals.revenue)}
                                 </TableCell>
-                                <TableCell className="text-right font-mono text-xs text-slate-600 dark:text-neutral-400">
+                                <TableCell className="text-right font-mono text-xs tabular-nums text-slate-700">
                                     {formatCurrency(pageTotals.cogs)}
                                 </TableCell>
-                                <TableCell className="text-right font-mono text-xs text-slate-600 dark:text-neutral-400">
+                                <TableCell className="text-right font-mono text-xs tabular-nums text-slate-700">
                                     {formatCurrency(pageTotals.tax)}
                                 </TableCell>
-                                <TableCell className="text-right font-mono text-xs font-bold text-emerald-600 dark:text-emerald-400">
+                                <TableCell className="text-right font-mono text-xs font-bold tabular-nums text-emerald-800">
                                     {formatCurrency(pageTotals.netProfit)}
                                 </TableCell>
                             </TableRow>
                         </TableFooter>
                     )}
                 </Table>
+            </div>
 
+            <div className="border-t border-slate-100 p-4">
                 <DataPagination data={transactions} itemName="transaksi penjualan" />
-            </CardContent>
-        </Card>
+            </div>
+        </section>
     );
 }

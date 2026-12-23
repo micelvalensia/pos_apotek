@@ -19,7 +19,7 @@ function resetEditableInput(target: HTMLElement | null) {
     target.dispatchEvent(new Event('input', { bubbles: true }));
 }
 
-function handleEnterScan(
+function handleTerminatorScan(
     event: KeyboardEvent,
     code: string,
     interval: number,
@@ -28,7 +28,7 @@ function handleEnterScan(
     minBarcodeLength: number,
     maxIntervalMs: number,
     clearBuffer: () => void,
-    onScan: (code: string) => void
+    onScan: (code: string) => void,
 ) {
     clearBuffer();
     const isValidLength = code.length >= minBarcodeLength;
@@ -41,67 +41,6 @@ function handleEnterScan(
     onScan(code);
 }
 
-function processScanKey(
-    event: KeyboardEvent,
-    bufferRef: React.MutableRefObject<string[]>,
-    lastKeyTimeRef: React.MutableRefObject<number>,
-    timeoutRef: React.MutableRefObject<NodeJS.Timeout | null>,
-    minBarcodeLength: number,
-    maxIntervalMs: number,
-    inputRef: React.RefObject<HTMLInputElement | null> | undefined,
-    clearBuffer: () => void,
-    onScan: (code: string) => void
-) {
-    if (event.ctrlKey || event.altKey || event.metaKey) return;
-    if (document.querySelector('[role="dialog"]')) return;
-
-    const target = event.target as HTMLElement | null;
-    if (inputRef?.current && target === inputRef.current) return;
-
-    const isEditable = isElementEditable(target);
-    const now = Date.now();
-    const interval = lastKeyTimeRef.current > 0 ? now - lastKeyTimeRef.current : 0;
-
-    if (event.key === 'Enter') {
-        const code = bufferRef.current.join('').trim();
-        handleEnterScan(event, code, interval, isEditable, target, minBarcodeLength, maxIntervalMs, clearBuffer, onScan);
-        return;
-    }
-
-    if (event.key.length !== 1) return;
-
-    if (bufferRef.current.length > 0 && isEditable && interval > maxIntervalMs) {
-        bufferRef.current = [];
-    }
-
-    bufferRef.current.push(event.key);
-    lastKeyTimeRef.current = now;
-
-    if (timeoutRef.current) clearTimeout(timeoutRef.current);
-    timeoutRef.current = setTimeout(clearBuffer, 120);
-}
-
-function attachBarcodeListener(
-    minBarcodeLength: number,
-    maxIntervalMs: number,
-    inputRef: React.RefObject<HTMLInputElement | null> | undefined,
-    clearBuffer: () => void,
-    onScan: (code: string) => void,
-    bufferRef: React.MutableRefObject<string[]>,
-    lastKeyTimeRef: React.MutableRefObject<number>,
-    timeoutRef: React.MutableRefObject<NodeJS.Timeout | null>
-) {
-    const onBarcodeScanKey = (event: KeyboardEvent) => {
-        processScanKey(event, bufferRef, lastKeyTimeRef, timeoutRef, minBarcodeLength, maxIntervalMs, inputRef, clearBuffer, onScan);
-    };
-
-    window.addEventListener('keydown', onBarcodeScanKey, true);
-    return () => {
-        window.removeEventListener('keydown', onBarcodeScanKey, true);
-        if (timeoutRef.current) clearTimeout(timeoutRef.current);
-    };
-}
-
 export function useBarcodeScanner({
     onScan,
     minBarcodeLength = 3,
@@ -110,18 +49,82 @@ export function useBarcodeScanner({
 }: UseBarcodeScannerOptions) {
     const bufferRef = React.useRef<string[]>([]);
     const lastKeyTimeRef = React.useRef<number>(0);
-    const timeoutRef = React.useRef<NodeJS.Timeout | null>(null);
+    const isFastSequenceRef = React.useRef<boolean>(false);
+    const timeoutRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
 
     const clearBuffer = React.useCallback(() => {
         bufferRef.current = [];
         lastKeyTimeRef.current = 0;
+        isFastSequenceRef.current = false;
         if (!timeoutRef.current) return;
         clearTimeout(timeoutRef.current);
         timeoutRef.current = null;
     }, []);
 
     React.useEffect(() => {
-        return attachBarcodeListener(minBarcodeLength, maxIntervalMs, inputRef, clearBuffer, onScan, bufferRef, lastKeyTimeRef, timeoutRef);
+        const onBarcodeScanKey = (event: KeyboardEvent) => {
+            if (event.ctrlKey || event.altKey || event.metaKey) return;
+            if (document.querySelector('[role="dialog"]')) return;
+
+            const target = event.target as HTMLElement | null;
+            if (inputRef?.current && target === inputRef.current) return;
+
+            const isEditable = isElementEditable(target);
+            const now = Date.now();
+            const interval =
+                lastKeyTimeRef.current > 0 ? now - lastKeyTimeRef.current : 0;
+
+            if (event.key === 'Enter' || event.key === 'Tab') {
+                const code = bufferRef.current.join('').trim();
+                handleTerminatorScan(
+                    event,
+                    code,
+                    interval,
+                    isEditable,
+                    target,
+                    minBarcodeLength,
+                    maxIntervalMs,
+                    clearBuffer,
+                    onScan,
+                );
+                return;
+            }
+
+            if (event.key.length !== 1) return;
+
+            if (bufferRef.current.length > 0 && interval <= maxIntervalMs) {
+                isFastSequenceRef.current = true;
+            } else if (
+                bufferRef.current.length > 0 &&
+                isEditable &&
+                interval > maxIntervalMs
+            ) {
+                bufferRef.current = [];
+                isFastSequenceRef.current = false;
+            }
+
+            bufferRef.current.push(event.key);
+            lastKeyTimeRef.current = now;
+
+            if (timeoutRef.current) clearTimeout(timeoutRef.current);
+            timeoutRef.current = setTimeout(() => {
+                const code = bufferRef.current.join('').trim();
+                const shouldAutoTrigger =
+                    !isEditable &&
+                    isFastSequenceRef.current &&
+                    code.length >= minBarcodeLength;
+                clearBuffer();
+                if (shouldAutoTrigger) {
+                    onScan(code);
+                }
+            }, 150);
+        };
+
+        window.addEventListener('keydown', onBarcodeScanKey, true);
+        return () => {
+            window.removeEventListener('keydown', onBarcodeScanKey, true);
+            if (timeoutRef.current) clearTimeout(timeoutRef.current);
+        };
     }, [clearBuffer, inputRef, maxIntervalMs, minBarcodeLength, onScan]);
 
     return { clearBuffer };

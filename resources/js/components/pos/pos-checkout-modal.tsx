@@ -5,6 +5,7 @@ import {
     Banknote,
     Check,
     CheckCircle2,
+    Copy,
     CreditCard,
     Info,
     QrCode,
@@ -376,36 +377,111 @@ export function PosCheckoutModal({
                     )}
 
                     {paymentMethod === 'qris' && (
-                        <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-4 text-xs dark:border-neutral-800 dark:bg-neutral-900">
-                            <div className="flex items-center gap-2 font-semibold text-slate-900 dark:text-white">
-                                <QrCode className="size-4 text-teal-700 dark:text-teal-300" aria-hidden="true" />
-                                <span>Konfirmasi Pembayaran QRIS</span>
-                            </div>
-                            <p className="leading-relaxed text-slate-700 dark:text-neutral-300">
-                                Arahkan pelanggan memindai kode QRIS fisik resmi milik{' '}
-                                <strong className="font-semibold">{storeDisplayName}</strong> di meja kasir sebesar{' '}
-                                <strong className="font-mono font-semibold tabular-nums">
+                        <div className="space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-4 text-xs">
+                            <div className="flex items-center justify-between gap-2 font-semibold text-slate-900">
+                                <span className="flex items-center gap-2">
+                                    <QrCode
+                                        className="size-4 text-teal-700"
+                                        aria-hidden="true"
+                                    />
+                                    <span>Pembayaran QRIS</span>
+                                </span>
+                                <span className="font-mono font-bold tabular-nums text-teal-800">
                                     {formatCurrency(grandTotal)}
-                                </strong>
-                                . Selesaikan transaksi hanya setelah notifikasi pembayaran masuk terverifikasi.
-                            </p>
+                                </span>
+                            </div>
+
+                            {store.qris_image_url ? (
+                                <div className="flex flex-col items-center gap-2 rounded-lg border border-slate-200 bg-white p-3">
+                                    <img
+                                        src={store.qris_image_url}
+                                        alt={`QRIS ${storeDisplayName}`}
+                                        className="max-h-56 w-auto rounded-md object-contain"
+                                    />
+                                    <p className="text-center text-xs text-slate-600">
+                                        Pindai QRIS <strong>{storeDisplayName}</strong>, lalu selesaikan transaksi setelah pembayaran masuk.
+                                    </p>
+                                </div>
+                            ) : (
+                                <p className="leading-relaxed text-slate-700">
+                                    Arahkan pelanggan memindai kode QRIS fisik milik{' '}
+                                    <strong className="font-semibold">{storeDisplayName}</strong> sebesar{' '}
+                                    <strong className="font-mono font-semibold tabular-nums">
+                                        {formatCurrency(grandTotal)}
+                                    </strong>
+                                    . (Anda juga dapat mengunggah gambar QRIS di Pengaturan Apotek.)
+                                </p>
+                            )}
                         </div>
                     )}
 
                     {paymentMethod === 'transfer' && (
-                        <div className="space-y-2 rounded-xl border border-slate-200 bg-slate-50 p-4 text-xs dark:border-neutral-800 dark:bg-neutral-900">
-                            <div className="flex items-center gap-2 font-semibold text-slate-900 dark:text-white">
-                                <Info className="size-4 text-teal-700 dark:text-teal-300" aria-hidden="true" />
-                                <span>Konfirmasi Transfer Bank atau EDC Debit</span>
-                            </div>
-                            <p className="leading-relaxed text-slate-700 dark:text-neutral-300">
-                                Pastikan struk mesin EDC Debit atau bukti transfer ke rekening resmi{' '}
-                                <strong className="font-semibold">{storeDisplayName}</strong> sebesar{' '}
-                                <strong className="font-mono font-semibold tabular-nums">
+                        <div className="space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-4 text-xs">
+                            <div className="flex items-center justify-between gap-2 font-semibold text-slate-900">
+                                <span className="flex items-center gap-2">
+                                    <Info
+                                        className="size-4 text-teal-700"
+                                        aria-hidden="true"
+                                    />
+                                    <span>Transfer Bank / EDC Debit</span>
+                                </span>
+                                <span className="font-mono font-bold tabular-nums text-teal-800">
                                     {formatCurrency(grandTotal)}
-                                </strong>{' '}
-                                sudah terverifikasi sebelum menyelesaikan transaksi.
-                            </p>
+                                </span>
+                            </div>
+
+                            {store.bank_name || store.bank_account_number ? (
+                                <div className="space-y-1.5 rounded-lg border border-slate-200 bg-white p-3">
+                                    {store.bank_name && (
+                                        <div className="flex items-center justify-between">
+                                            <span className="text-slate-600">Bank / Kartu</span>
+                                            <strong className="font-bold text-slate-900">
+                                                {store.bank_name}
+                                            </strong>
+                                        </div>
+                                    )}
+                                    {store.bank_account_number && (
+                                        <div className="flex items-center justify-between gap-2">
+                                            <span className="text-slate-600">No. Rekening</span>
+                                            <div className="flex items-center gap-1.5">
+                                                <strong className="font-mono text-sm font-bold text-slate-900">
+                                                    {store.bank_account_number}
+                                                </strong>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => {
+                                                        navigator.clipboard?.writeText(
+                                                            store.bank_account_number || '',
+                                                        );
+                                                        toast.success('Nomor rekening disalin!');
+                                                    }}
+                                                    aria-label="Salin nomor rekening"
+                                                    className="inline-flex size-7 items-center justify-center rounded border border-slate-200 text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+                                                >
+                                                    <Copy className="size-3.5" aria-hidden="true" />
+                                                </button>
+                                            </div>
+                                        </div>
+                                    )}
+                                    {store.bank_account_holder && (
+                                        <div className="flex items-center justify-between">
+                                            <span className="text-slate-600">Atas Nama</span>
+                                            <strong className="font-semibold text-slate-900">
+                                                {store.bank_account_holder}
+                                            </strong>
+                                        </div>
+                                    )}
+                                </div>
+                            ) : (
+                                <p className="leading-relaxed text-slate-700">
+                                    Pastikan struk mesin EDC Debit atau bukti transfer ke rekening resmi{' '}
+                                    <strong className="font-semibold">{storeDisplayName}</strong> sebesar{' '}
+                                    <strong className="font-mono font-semibold tabular-nums">
+                                        {formatCurrency(grandTotal)}
+                                    </strong>{' '}
+                                    sudah terverifikasi sebelum menyelesaikan transaksi.
+                                </p>
+                            )}
                         </div>
                     )}
 

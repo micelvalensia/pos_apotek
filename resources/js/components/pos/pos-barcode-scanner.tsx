@@ -24,14 +24,21 @@ export function PosBarcodeScanner({
     isLoading = false,
     feedback = null,
     onClearFeedback,
-    placeholder = 'Pindai atau ketik nomor barcode lalu tekan Enter',
+    placeholder = 'Pindai barcode atau ketik kode (otomatis mencari)',
     className,
 }: PosBarcodeScannerProps) {
     const [barcode, setBarcode] = React.useState('');
     const inputRef = React.useRef<HTMLInputElement>(null);
+    const autoScanTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(
+        null,
+    );
 
     const triggerScan = React.useCallback(
         (rawCode: string) => {
+            if (autoScanTimerRef.current) {
+                clearTimeout(autoScanTimerRef.current);
+                autoScanTimerRef.current = null;
+            }
             const code = rawCode.trim();
             if (!code || isLoading) return;
             void onScan(code);
@@ -39,6 +46,22 @@ export function PosBarcodeScanner({
         },
         [isLoading, onScan],
     );
+
+    React.useEffect(() => {
+        const trimmed = barcode.trim();
+        if (trimmed.length < 3 || isLoading) return;
+
+        autoScanTimerRef.current = setTimeout(() => {
+            triggerScan(trimmed);
+        }, 350);
+
+        return () => {
+            if (autoScanTimerRef.current) {
+                clearTimeout(autoScanTimerRef.current);
+                autoScanTimerRef.current = null;
+            }
+        };
+    }, [barcode, isLoading, triggerScan]);
 
     useBarcodeScanner({
         onScan: triggerScan,

@@ -12,8 +12,13 @@ class Product extends Model
 
     protected $fillable = [
         'barcode',
+        'image_path',
         'name',
         'base_unit_name',
+    ];
+
+    protected $appends = [
+        'image_url',
     ];
 
     public function units(): HasMany
@@ -34,5 +39,14 @@ class Product extends Model
     public function getTotalStockAttribute(): int
     {
         return (int) $this->batches()->sum('base_qty');
+    }
+
+    public function getImageUrlAttribute(): ?string
+    {
+        if (! $this->image_path) {
+            return null;
+        }
+
+        return '/storage/'.ltrim($this->image_path, '/');
     }
 }

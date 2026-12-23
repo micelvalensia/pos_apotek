@@ -6,6 +6,7 @@ use App\Models\Product;
 use App\Models\ProductUnit;
 use App\Models\Sale;
 use App\Models\SaleItem;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -19,23 +20,9 @@ class PosSaleService
     ) {}
 
     /**
-     * Get active product catalog for POS cash register with available stock and units.
-     *
-     * @return array<int, array{
-     *     id: int,
-     *     name: string,
-     *     barcode: string|null,
-     *     base_unit_name: string,
-     *     available_stock: int,
-     *     units: array<int, array{
-     *         id: int,
-     *         unit_name: string,
-     *         multiplier: int,
-     *         selling_price: float
-     *     }>
-     * }>
+     * Get paginated active product catalog for POS cash register with available stock and units.
      */
-    public function getPosCatalog(?string $search = null): array
+    public function getPosCatalog(?string $search = null, string $stockFilter = 'all', int $perPage = 24): LengthAwarePaginator
     {
         $today = Carbon::today()->toDateString();
 
@@ -55,11 +42,19 @@ class PosSaleService
             });
         }
 
-        return $query->having('available_stock', '>', 0)
-            ->orderBy('name', 'asc')
-            ->get()
-            ->map(function ($product) {
-                // Ensure at least base unit is available if no product_units defined
+        if ($stockFilter === 'low') {
+            $query->having('available_stock', '>', 0)
+                ->having('available_stock', '<=', 10);
+        } elseif ($stockFilter === 'available') {
+            $query->having('available_stock', '>', 10);
+        } else {
+            $query->having('available_stock', '>', 0);
+        }
+
+        return $query->orderBy('name', 'asc')
+            ->paginate($perPage)
+            ->withQueryString()
+            ->through(function ($product) {
                 $units = $product->units->map(fn ($u) => [
                     'id' => $u->id,
                     'unit_name' => $u->unit_name,
@@ -71,12 +66,12 @@ class PosSaleService
                     'id' => $product->id,
                     'name' => $product->name,
                     'barcode' => $product->barcode,
+                    'image_url' => $product->image_url,
                     'base_unit_name' => $product->base_unit_name,
                     'available_stock' => (int) ($product->available_stock ?? 0),
                     'units' => $units,
                 ];
-            })
-            ->all();
+            });
     }
 
     /**
@@ -131,6 +126,7 @@ class PosSaleService
             'id' => $product->id,
             'name' => $product->name,
             'barcode' => $product->barcode,
+            'image_url' => $product->image_url,
             'base_unit_name' => $product->base_unit_name,
             'available_stock' => (int) ($product->available_stock ?? 0),
             'units' => $units,

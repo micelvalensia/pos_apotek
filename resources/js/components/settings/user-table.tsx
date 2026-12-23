@@ -1,13 +1,4 @@
-import * as React from 'react';
-import {
-    Calendar,
-    Coins,
-    Edit2,
-    Lock,
-    Shield,
-    Trash2,
-    User as UserIcon,
-} from 'lucide-react';
+import { Edit2, Lock, Shield, Trash2, User as UserIcon } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { DataPagination } from '@/components/ui/data-pagination';
@@ -29,6 +20,23 @@ interface UserTableProps {
     onDelete: (user: UserItem) => void;
 }
 
+function RoleBadge({ isAdmin }: { isAdmin: boolean }) {
+    if (isAdmin) {
+        return (
+            <Badge className="gap-1 border-teal-300 bg-teal-50 text-xs font-bold text-teal-800">
+                <Shield className="size-3" aria-hidden="true" />
+                <span>Administrator</span>
+            </Badge>
+        );
+    }
+
+    return (
+        <Badge className="border-emerald-300 bg-emerald-50 text-xs font-bold text-emerald-800">
+            Kasir POS
+        </Badge>
+    );
+}
+
 export function UserTable({
     users,
     currentAuthUserId,
@@ -37,62 +45,184 @@ export function UserTable({
 }: UserTableProps) {
     return (
         <div className="space-y-4">
-            <div className="overflow-x-auto rounded-xl border border-slate-200/80 bg-white dark:border-neutral-800 dark:bg-neutral-900 shadow-xs">
+            {/* Mobile Card List */}
+            <div className="space-y-3 md:hidden">
+                {users.data.length > 0 ? (
+                    users.data.map((user) => {
+                        const isSelf = user.id === currentAuthUserId;
+                        const isAdmin = user.role?.name === 'admin';
+
+                        return (
+                            <article
+                                key={user.id}
+                                className="space-y-3 rounded-xl border border-slate-200 bg-white p-4"
+                            >
+                                <div className="flex items-start justify-between gap-2">
+                                    <div className="min-w-0 flex-1">
+                                        <div className="flex items-center gap-1.5">
+                                            <p className="text-sm font-bold text-slate-900">
+                                                {user.name}
+                                            </p>
+                                            {isSelf && (
+                                                <Badge
+                                                    variant="outline"
+                                                    className="border-slate-300 bg-slate-100 py-0 text-[10px] text-slate-700"
+                                                >
+                                                    Anda
+                                                </Badge>
+                                            )}
+                                        </div>
+                                        <p className="mt-0.5 truncate font-mono text-xs text-slate-600">
+                                            {user.email}
+                                        </p>
+                                    </div>
+                                    <RoleBadge isAdmin={isAdmin} />
+                                </div>
+
+                                <div className="flex items-center justify-between text-xs text-slate-700">
+                                    <span>
+                                        Transaksi:{' '}
+                                        <strong className="font-mono tabular-nums text-slate-900">
+                                            {(user.sales_count ?? 0).toLocaleString('id-ID')} nota
+                                        </strong>
+                                    </span>
+                                    <span className="font-mono font-bold tabular-nums text-slate-900">
+                                        {formatCurrency(user.total_revenue)}
+                                    </span>
+                                </div>
+
+                                <div className="flex items-center justify-between border-t border-slate-100 pt-3">
+                                    <span className="font-mono text-xs text-slate-600">
+                                        Terdaftar: {formatDate(user.created_at)}
+                                    </span>
+                                    <div className="flex items-center gap-1.5">
+                                        <Button
+                                            type="button"
+                                            variant="outline"
+                                            size="icon"
+                                            onClick={() => onEdit(user)}
+                                            aria-label={`Edit akun ${user.name}`}
+                                            className="size-11 rounded-lg border-slate-300 text-slate-700 hover:border-teal-300 hover:bg-teal-50 hover:text-teal-800 focus-visible:ring-2 focus-visible:ring-teal-700"
+                                        >
+                                            <Edit2 className="size-4" aria-hidden="true" />
+                                        </Button>
+
+                                        {isSelf ? (
+                                            <Button
+                                                type="button"
+                                                variant="outline"
+                                                size="icon"
+                                                disabled
+                                                aria-label="Akun sendiri tidak dapat dihapus"
+                                                className="size-11 rounded-lg border-slate-200 text-slate-400"
+                                            >
+                                                <Lock className="size-4" aria-hidden="true" />
+                                            </Button>
+                                        ) : (
+                                            <Button
+                                                type="button"
+                                                variant="outline"
+                                                size="icon"
+                                                onClick={() => onDelete(user)}
+                                                aria-label={`Hapus akun ${user.name}`}
+                                                className="size-11 rounded-lg border-slate-300 text-slate-700 hover:border-red-300 hover:bg-red-50 hover:text-red-700 focus-visible:ring-2 focus-visible:ring-red-700"
+                                            >
+                                                <Trash2 className="size-4" aria-hidden="true" />
+                                            </Button>
+                                        )}
+                                    </div>
+                                </div>
+                            </article>
+                        );
+                    })
+                ) : (
+                    <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-slate-300 bg-white px-6 py-12 text-center">
+                        <UserIcon className="mb-2 size-9 text-slate-500" aria-hidden="true" />
+                        <p className="text-sm font-semibold text-slate-900">
+                            Tidak Ada Data Pengguna
+                        </p>
+                        <p className="mt-1 text-xs text-slate-600">
+                            Tidak ada user yang sesuai dengan filter atau kata kunci pencarian.
+                        </p>
+                    </div>
+                )}
+            </div>
+
+            {/* Desktop Table */}
+            <div className="hidden overflow-x-auto rounded-xl border border-slate-200 bg-white md:block">
                 <Table>
                     <TableHeader>
-                        <TableRow className="bg-slate-50/75 dark:bg-neutral-800/50">
-                            <TableHead className="w-[60px] text-center font-bold text-slate-700 dark:text-neutral-300">No</TableHead>
-                            <TableHead className="min-w-[200px] font-bold text-slate-700 dark:text-neutral-300">Nama & Identitas Akun</TableHead>
-                            <TableHead className="w-[130px] text-center font-bold text-slate-700 dark:text-neutral-300">Peran / Role</TableHead>
-                            <TableHead className="min-w-[140px] text-center font-bold text-slate-700 dark:text-neutral-300">Total Transaksi</TableHead>
-                            <TableHead className="min-w-[160px] text-right font-bold text-slate-700 dark:text-neutral-300">Kontribusi Penjualan</TableHead>
-                            <TableHead className="min-w-[130px] font-bold text-slate-700 dark:text-neutral-300">Terdaftar</TableHead>
-                            <TableHead className="w-[120px] text-right font-bold text-slate-700 dark:text-neutral-300">Aksi</TableHead>
+                        <TableRow className="bg-slate-50">
+                            <TableHead className="w-[60px] text-center font-bold text-slate-800">
+                                No
+                            </TableHead>
+                            <TableHead className="min-w-[200px] font-bold text-slate-800">
+                                Nama &amp; Identitas Akun
+                            </TableHead>
+                            <TableHead className="w-[140px] text-center font-bold text-slate-800">
+                                Peran / Role
+                            </TableHead>
+                            <TableHead className="min-w-[140px] text-center font-bold text-slate-800">
+                                Total Transaksi
+                            </TableHead>
+                            <TableHead className="min-w-[160px] text-right font-bold text-slate-800">
+                                Kontribusi Penjualan
+                            </TableHead>
+                            <TableHead className="min-w-[130px] font-bold text-slate-800">
+                                Terdaftar
+                            </TableHead>
+                            <TableHead className="w-[120px] text-right font-bold text-slate-800">
+                                Aksi
+                            </TableHead>
                         </TableRow>
                     </TableHeader>
 
                     <TableBody>
                         {users.data.length > 0 ? (
                             users.data.map((user, index) => {
-                                const rowNumber = (users.current_page - 1) * users.per_page + (index + 1);
+                                const rowNumber =
+                                    (users.current_page - 1) * users.per_page + (index + 1);
                                 const isSelf = user.id === currentAuthUserId;
                                 const isAdmin = user.role?.name === 'admin';
 
                                 return (
                                     <TableRow
                                         key={user.id}
-                                        className="hover:bg-slate-50/60 dark:hover:bg-neutral-800/40 transition-colors group"
+                                        className="transition-colors hover:bg-slate-50/80"
                                     >
-                                        <TableCell className="text-center font-mono text-xs text-slate-500">
+                                        <TableCell className="text-center font-mono text-xs tabular-nums text-slate-600">
                                             {rowNumber}
                                         </TableCell>
 
                                         <TableCell>
                                             <div className="flex items-center gap-3">
                                                 <div
-                                                    className={`flex size-9 shrink-0 items-center justify-center rounded-lg ${
+                                                    className={`flex size-9 shrink-0 items-center justify-center rounded-lg border ${
                                                         isAdmin
-                                                            ? 'bg-teal-50 text-primary border border-teal-100 dark:bg-teal-950/50 dark:text-teal-400'
-                                                            : 'bg-emerald-50 text-secondary border border-emerald-100 dark:bg-emerald-950/50 dark:text-emerald-400'
+                                                            ? 'border-teal-200 bg-teal-50 text-teal-700'
+                                                            : 'border-emerald-200 bg-emerald-50 text-emerald-700'
                                                     }`}
                                                 >
-                                                    <UserIcon className="size-4" />
+                                                    <UserIcon
+                                                        className="size-4"
+                                                        aria-hidden="true"
+                                                    />
                                                 </div>
                                                 <div>
                                                     <div className="flex items-center gap-1.5">
-                                                        <span className="font-bold text-slate-900 dark:text-white text-sm">
+                                                        <span className="text-sm font-bold text-slate-900">
                                                             {user.name}
                                                         </span>
                                                         {isSelf && (
                                                             <Badge
                                                                 variant="outline"
-                                                                className="text-[10px] bg-slate-100 dark:bg-neutral-800 text-slate-600 dark:text-neutral-300 border-slate-300 py-0"
+                                                                className="border-slate-300 bg-slate-100 py-0 text-[10px] text-slate-700"
                                                             >
                                                                 Anda
                                                             </Badge>
                                                         )}
                                                     </div>
-                                                    <span className="text-xs text-slate-400 font-mono">
+                                                    <span className="font-mono text-xs text-slate-600">
                                                         {user.email}
                                                     </span>
                                                 </div>
@@ -100,32 +230,24 @@ export function UserTable({
                                         </TableCell>
 
                                         <TableCell className="text-center">
-                                            {isAdmin ? (
-                                                <Badge className="bg-teal-100 text-teal-800 border-teal-200 dark:bg-teal-950/50 dark:text-teal-300 gap-1 text-[11px] font-bold">
-                                                    <Shield className="size-3" />
-                                                    Administrator
-                                                </Badge>
-                                            ) : (
-                                                <Badge className="bg-emerald-100 text-emerald-800 border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 gap-1 text-[11px] font-bold">
-                                                    Kasir POS
-                                                </Badge>
-                                            )}
+                                            <RoleBadge isAdmin={isAdmin} />
                                         </TableCell>
 
                                         <TableCell className="text-center">
-                                            <span className="font-mono text-xs font-semibold text-slate-700 dark:text-neutral-300">
-                                                {(user.sales_count ?? 0).toLocaleString('id-ID')} Nota
+                                            <span className="font-mono text-xs font-semibold tabular-nums text-slate-800">
+                                                {(user.sales_count ?? 0).toLocaleString('id-ID')}{' '}
+                                                Nota
                                             </span>
                                         </TableCell>
 
                                         <TableCell className="text-right">
-                                            <span className="font-mono text-xs font-bold text-slate-900 dark:text-white">
+                                            <span className="font-mono text-xs font-bold tabular-nums text-slate-900">
                                                 {formatCurrency(user.total_revenue)}
                                             </span>
                                         </TableCell>
 
                                         <TableCell>
-                                            <span className="font-mono text-xs text-slate-500">
+                                            <span className="font-mono text-xs tabular-nums text-slate-600">
                                                 {formatDate(user.created_at)}
                                             </span>
                                         </TableCell>
@@ -133,34 +255,46 @@ export function UserTable({
                                         <TableCell className="text-right">
                                             <div className="flex items-center justify-end gap-1">
                                                 <Button
+                                                    type="button"
                                                     variant="outline"
                                                     size="icon"
                                                     onClick={() => onEdit(user)}
-                                                    className="size-8 rounded-lg border-slate-200 text-slate-600 hover:bg-teal-50 hover:text-primary hover:border-teal-200 dark:border-neutral-700 dark:text-neutral-300 dark:hover:bg-neutral-800"
+                                                    aria-label={`Edit akun ${user.name}`}
                                                     title="Edit Akun Pengguna"
+                                                    className="size-8 rounded-lg border-slate-300 text-slate-700 hover:border-teal-300 hover:bg-teal-50 hover:text-teal-800 focus-visible:ring-2 focus-visible:ring-teal-700"
                                                 >
-                                                    <Edit2 className="size-4" />
+                                                    <Edit2 className="size-4" aria-hidden="true" />
                                                 </Button>
 
                                                 {isSelf ? (
                                                     <Button
+                                                        type="button"
                                                         variant="outline"
                                                         size="icon"
                                                         disabled
-                                                        className="size-8 rounded-lg border-slate-200 text-slate-300 dark:border-neutral-800 dark:text-neutral-600 opacity-50 cursor-not-allowed"
+                                                        aria-label="Akun sendiri tidak dapat dihapus"
                                                         title="Tidak dapat menghapus akun Anda sendiri"
+                                                        className="size-8 rounded-lg border-slate-200 text-slate-400"
                                                     >
-                                                        <Lock className="size-3.5" />
+                                                        <Lock
+                                                            className="size-3.5"
+                                                            aria-hidden="true"
+                                                        />
                                                     </Button>
                                                 ) : (
                                                     <Button
+                                                        type="button"
                                                         variant="outline"
                                                         size="icon"
                                                         onClick={() => onDelete(user)}
-                                                        className="size-8 rounded-lg border-slate-200 text-slate-600 hover:bg-red-50 hover:text-red-600 hover:border-red-200 dark:border-neutral-700 dark:text-neutral-300 dark:hover:bg-neutral-800"
+                                                        aria-label={`Hapus akun ${user.name}`}
                                                         title="Hapus Akun Pengguna"
+                                                        className="size-8 rounded-lg border-slate-300 text-slate-700 hover:border-red-300 hover:bg-red-50 hover:text-red-700 focus-visible:ring-2 focus-visible:ring-red-700"
                                                     >
-                                                        <Trash2 className="size-4" />
+                                                        <Trash2
+                                                            className="size-4"
+                                                            aria-hidden="true"
+                                                        />
                                                     </Button>
                                                 )}
                                             </div>
@@ -171,12 +305,15 @@ export function UserTable({
                         ) : (
                             <TableRow>
                                 <TableCell colSpan={7} className="h-44 text-center">
-                                    <div className="flex flex-col items-center justify-center text-slate-400 dark:text-neutral-500">
-                                        <UserIcon className="size-10 stroke-[1.25] text-slate-300 dark:text-neutral-600 mb-2" />
-                                        <p className="text-sm font-semibold text-slate-600 dark:text-neutral-300">
+                                    <div className="flex flex-col items-center justify-center">
+                                        <UserIcon
+                                            className="mb-2 size-10 stroke-[1.25] text-slate-500"
+                                            aria-hidden="true"
+                                        />
+                                        <p className="text-sm font-semibold text-slate-900">
                                             Tidak Ada Data Pengguna
                                         </p>
-                                        <p className="text-xs text-slate-400 mt-0.5">
+                                        <p className="mt-0.5 text-xs text-slate-600">
                                             Tidak ada user yang sesuai dengan filter atau kata kunci pencarian.
                                         </p>
                                     </div>

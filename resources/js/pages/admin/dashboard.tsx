@@ -1,12 +1,5 @@
-import * as React from 'react';
 import { Head, usePage } from '@inertiajs/react';
-import {
-    Activity,
-    Calendar,
-    LayoutDashboard,
-    ShieldCheck,
-    Sparkles,
-} from 'lucide-react';
+import { Calendar, LayoutDashboard } from 'lucide-react';
 import { DashboardInventoryAlerts } from '@/components/dashboard/dashboard-inventory-alerts';
 import { DashboardMetricsGrid } from '@/components/dashboard/dashboard-metrics-grid';
 import { DashboardQuickActions } from '@/components/dashboard/dashboard-quick-actions';
@@ -52,44 +45,43 @@ export default function Dashboard({
             <Head title="Dashboard Eksekutif Apotek - POS Apotek" />
 
             <div className="space-y-6">
-                {/* Header Welcome Bar */}
-                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 bg-gradient-to-r from-teal-900 to-slate-900 dark:from-neutral-900 dark:to-neutral-950 p-4 sm:p-5 rounded-2xl text-white shadow-sm border border-teal-800/40">
-                    <div className="space-y-1">
-                        <div className="flex items-center gap-2">
-                            <span className="flex size-7 items-center justify-center rounded-lg bg-teal-500/20 text-teal-300 border border-teal-400/30">
-                                <LayoutDashboard className="size-4" />
-                            </span>
-                            <h1 className="text-base sm:text-lg font-bold">
+                <header className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white px-4 py-4 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="flex items-start gap-3">
+                        <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-teal-700 text-white">
+                            <LayoutDashboard className="size-5" aria-hidden="true" />
+                        </div>
+                        <div>
+                            <h1 className="text-lg font-bold tracking-tight text-slate-900 sm:text-xl">
                                 Selamat Datang, {auth?.user?.name || 'Administrator'}
                             </h1>
+                            <p className="mt-0.5 text-xs text-slate-600">
+                                Pusat kontrol operasional &amp; analitik performa POS Apotek.
+                            </p>
                         </div>
-                        <p className="text-xs text-teal-100/70">
-                            Pusat kontrol operasional & analitik performa POS Apotek Medika Sehat.
-                        </p>
                     </div>
 
-                    <div className="flex items-center gap-3 text-xs text-teal-100/80 bg-white/10 dark:bg-neutral-800/60 px-3.5 py-2 rounded-xl border border-white/10 backdrop-blur-xs shrink-0">
-                        <Calendar className="size-4 text-teal-300" />
-                        <span className="font-medium">{todayFormatted}</span>
+                    <div className="inline-flex shrink-0 items-center gap-2 self-start rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-medium text-slate-700 sm:self-center">
+                        <Calendar
+                            className="size-4 text-teal-700"
+                            aria-hidden="true"
+                        />
+                        <span>{todayFormatted}</span>
                     </div>
-                </div>
+                </header>
 
-                {/* 4 Summary Cards KPI */}
                 <DashboardMetricsGrid metrics={metrics} />
 
-                {/* Quick Actions Shortcuts */}
                 <DashboardQuickActions />
 
-                {/* Split Grid: Main Charts & Widgets */}
-                <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-                    {/* Left Column (7 cols): Revenue Trend Chart & Recent Sales */}
-                    <div className="lg:col-span-7 space-y-6">
+                <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
+                    <div className="space-y-6 lg:col-span-7">
                         <DashboardRevenueChart data={chart} period={period} />
-                        <DashboardRecentTransactions transactions={recentTransactions} />
+                        <DashboardRecentTransactions
+                            transactions={recentTransactions}
+                        />
                     </div>
 
-                    {/* Right Column (5 cols): Critical Alerts & Best-Sellers */}
-                    <div className="lg:col-span-5 space-y-6">
+                    <div className="space-y-6 lg:col-span-5">
                         <DashboardInventoryAlerts alerts={inventoryAlerts} />
                         <DashboardTopSelling products={topSelling} />
                     </div>

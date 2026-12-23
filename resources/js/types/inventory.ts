@@ -34,6 +34,7 @@ export interface ProductBatch {
 export interface Product {
     id: number;
     barcode: string | null;
+    image_url?: string | null;
     name: string;
     base_unit_name: string;
     created_at: string;

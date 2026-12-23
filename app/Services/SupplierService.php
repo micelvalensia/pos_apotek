@@ -107,26 +107,28 @@ class SupplierService
     /**
      * Create a new supplier.
      *
-     * @param  array{name: string, phone?: string|null}  $data
+     * @param  array{name: string, phone?: string|null, address?: string|null}  $data
      */
     public function storeSupplier(array $data): Supplier
     {
         return Supplier::create([
             'name' => trim($data['name']),
             'phone' => ! empty($data['phone']) ? trim($data['phone']) : null,
+            'address' => ! empty($data['address']) ? trim($data['address']) : null,
         ]);
     }
 
     /**
      * Update an existing supplier.
      *
-     * @param  array{name: string, phone?: string|null}  $data
+     * @param  array{name: string, phone?: string|null, address?: string|null}  $data
      */
     public function updateSupplier(Supplier $supplier, array $data): Supplier
     {
         $supplier->update([
             'name' => trim($data['name']),
             'phone' => ! empty($data['phone']) ? trim($data['phone']) : null,
+            'address' => ! empty($data['address']) ? trim($data['address']) : null,
         ]);
 
         return $supplier;

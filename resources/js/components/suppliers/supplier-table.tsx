@@ -1,4 +1,3 @@
-import * as React from 'react';
 import { Link } from '@inertiajs/react';
 import {
     Edit2,
@@ -27,64 +26,186 @@ interface SupplierTableProps {
     onDelete: (supplier: Supplier) => void;
 }
 
+function formatWhatsAppUrl(phone?: string | null) {
+    if (!phone) return null;
+    const cleaned = phone.replace(/\D/g, '');
+    const formatted = cleaned.startsWith('0')
+        ? `62${cleaned.substring(1)}`
+        : cleaned;
+    return `https://wa.me/${formatted}`;
+}
+
 export function SupplierTable({
     suppliers,
     onEdit,
     onDelete,
 }: SupplierTableProps) {
-    const formatWhatsAppUrl = (phone?: string | null) => {
-        if (!phone) return null;
-        const cleaned = phone.replace(/\D/g, '');
-        const formatted = cleaned.startsWith('0')
-            ? `62${cleaned.substring(1)}`
-            : cleaned;
-        return `https://wa.me/${formatted}`;
-    };
-
     return (
         <div className="space-y-4">
-            <div className="overflow-x-auto rounded-xl border border-slate-200/80 bg-white dark:border-neutral-800 dark:bg-neutral-900 shadow-xs">
+            {/* Mobile Card List */}
+            <div className="space-y-3 md:hidden">
+                {suppliers.data.length > 0 ? (
+                    suppliers.data.map((supplier) => {
+                        const waUrl = formatWhatsAppUrl(supplier.phone);
+
+                        return (
+                            <article
+                                key={supplier.id}
+                                className="space-y-3 rounded-xl border border-slate-200 bg-white p-4"
+                            >
+                                <div className="flex items-start justify-between gap-2">
+                                    <div className="min-w-0 flex-1">
+                                        <Link
+                                            href={`/admin/suppliers/${supplier.id}`}
+                                            className="text-sm font-bold text-slate-900 underline-offset-2 hover:text-teal-700 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700"
+                                        >
+                                            {supplier.name}
+                                        </Link>
+                                        <p className="mt-0.5 font-mono text-xs text-slate-600">
+                                            SUP-{supplier.id.toString().padStart(4, '0')}
+                                        </p>
+                                    </div>
+                                    <Badge
+                                        variant="secondary"
+                                        className="gap-1 border-slate-300 bg-slate-100 font-mono text-xs font-semibold text-slate-800"
+                                    >
+                                        <PackageCheck
+                                            className="size-3 text-teal-700"
+                                            aria-hidden="true"
+                                        />
+                                        <span>{supplier.batches_count ?? 0} Batch</span>
+                                    </Badge>
+                                </div>
+
+                                <div className="space-y-1 text-xs text-slate-700">
+                                    <p className="font-mono">
+                                        Telp: {supplier.phone || 'Tidak ada kontak'}
+                                    </p>
+                                    <p className="line-clamp-2 text-slate-600">
+                                        {supplier.address || 'Alamat belum dicatat'}
+                                    </p>
+                                </div>
+
+                                <div className="flex items-center justify-end gap-1.5 border-t border-slate-100 pt-3">
+                                    {waUrl && (
+                                        <a
+                                            href={waUrl}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            aria-label={`Chat WhatsApp ${supplier.name}`}
+                                            className="inline-flex size-11 items-center justify-center rounded-lg border border-emerald-200 bg-emerald-50 text-emerald-700 transition-colors hover:bg-emerald-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700"
+                                        >
+                                            <MessageCircle
+                                                className="size-4"
+                                                aria-hidden="true"
+                                            />
+                                        </a>
+                                    )}
+                                    <Link
+                                        href={`/admin/suppliers/${supplier.id}`}
+                                        aria-label={`Lihat detail ${supplier.name}`}
+                                        className="inline-flex size-11 items-center justify-center rounded-lg border border-slate-300 text-slate-700 transition-colors hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700"
+                                    >
+                                        <Eye className="size-4" aria-hidden="true" />
+                                    </Link>
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        size="icon"
+                                        onClick={() => onEdit(supplier)}
+                                        aria-label={`Edit ${supplier.name}`}
+                                        className="size-11 rounded-lg border-slate-300 text-slate-700 hover:border-teal-300 hover:bg-teal-50 hover:text-teal-800 focus-visible:ring-2 focus-visible:ring-teal-700"
+                                    >
+                                        <Edit2 className="size-4" aria-hidden="true" />
+                                    </Button>
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        size="icon"
+                                        onClick={() => onDelete(supplier)}
+                                        aria-label={`Hapus ${supplier.name}`}
+                                        className="size-11 rounded-lg border-slate-300 text-slate-700 hover:border-red-300 hover:bg-red-50 hover:text-red-700 focus-visible:ring-2 focus-visible:ring-red-700"
+                                    >
+                                        <Trash2 className="size-4" aria-hidden="true" />
+                                    </Button>
+                                </div>
+                            </article>
+                        );
+                    })
+                ) : (
+                    <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-slate-300 bg-white px-6 py-12 text-center">
+                        <Truck className="mb-2 size-9 text-slate-500" aria-hidden="true" />
+                        <p className="text-sm font-semibold text-slate-900">
+                            Tidak Ada Data Supplier
+                        </p>
+                        <p className="mt-1 text-xs text-slate-600">
+                            Belum ada supplier terdaftar atau tidak ditemukan dalam pencarian.
+                        </p>
+                    </div>
+                )}
+            </div>
+
+            {/* Desktop Table */}
+            <div className="hidden overflow-x-auto rounded-xl border border-slate-200 bg-white md:block">
                 <Table>
                     <TableHeader>
-                        <TableRow className="bg-slate-50/75 dark:bg-neutral-800/50">
-                            <TableHead className="w-[60px] text-center font-bold text-slate-700 dark:text-neutral-300">No</TableHead>
-                            <TableHead className="min-w-[200px] font-bold text-slate-700 dark:text-neutral-300">Nama Supplier / PBF</TableHead>
-                            <TableHead className="min-w-[150px] font-bold text-slate-700 dark:text-neutral-300">Kontak Telepon</TableHead>
-                            <TableHead className="min-w-[220px] font-bold text-slate-700 dark:text-neutral-300">Alamat Distributor</TableHead>
-                            <TableHead className="w-[140px] text-center font-bold text-slate-700 dark:text-neutral-300">Total Pasokan</TableHead>
-                            <TableHead className="w-[130px] text-right font-bold text-slate-700 dark:text-neutral-300">Aksi</TableHead>
+                        <TableRow className="bg-slate-50">
+                            <TableHead className="w-[60px] text-center font-bold text-slate-800">
+                                No
+                            </TableHead>
+                            <TableHead className="min-w-[200px] font-bold text-slate-800">
+                                Nama Supplier / PBF
+                            </TableHead>
+                            <TableHead className="min-w-[150px] font-bold text-slate-800">
+                                Kontak Telepon
+                            </TableHead>
+                            <TableHead className="min-w-[220px] font-bold text-slate-800">
+                                Alamat Distributor
+                            </TableHead>
+                            <TableHead className="w-[140px] text-center font-bold text-slate-800">
+                                Total Pasokan
+                            </TableHead>
+                            <TableHead className="w-[130px] text-right font-bold text-slate-800">
+                                Aksi
+                            </TableHead>
                         </TableRow>
                     </TableHeader>
 
                     <TableBody>
                         {suppliers.data.length > 0 ? (
                             suppliers.data.map((supplier, index) => {
-                                const rowNumber = (suppliers.current_page - 1) * suppliers.per_page + (index + 1);
+                                const rowNumber =
+                                    (suppliers.current_page - 1) * suppliers.per_page +
+                                    (index + 1);
                                 const waUrl = formatWhatsAppUrl(supplier.phone);
 
                                 return (
                                     <TableRow
                                         key={supplier.id}
-                                        className="hover:bg-slate-50/60 dark:hover:bg-neutral-800/40 transition-colors group"
+                                        className="transition-colors hover:bg-slate-50/80"
                                     >
-                                        <TableCell className="text-center font-mono text-xs text-slate-500">
+                                        <TableCell className="text-center font-mono text-xs tabular-nums text-slate-600">
                                             {rowNumber}
                                         </TableCell>
 
                                         <TableCell>
                                             <div className="flex items-center gap-3">
-                                                <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-teal-50 text-primary dark:bg-teal-950/50 dark:text-teal-400 border border-teal-100 dark:border-teal-900/50">
-                                                    <Truck className="size-4" />
+                                                <div className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-teal-200 bg-teal-50 text-teal-700">
+                                                    <Truck
+                                                        className="size-4"
+                                                        aria-hidden="true"
+                                                    />
                                                 </div>
                                                 <div>
                                                     <Link
                                                         href={`/admin/suppliers/${supplier.id}`}
-                                                        className="font-bold text-slate-900 dark:text-white hover:text-primary transition-colors hover:underline text-sm line-clamp-1"
+                                                        className="line-clamp-1 text-sm font-bold text-slate-900 underline-offset-2 hover:text-teal-700 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700"
                                                     >
                                                         {supplier.name}
                                                     </Link>
-                                                    <span className="text-[11px] text-slate-400">
-                                                        ID: SUP-{supplier.id.toString().padStart(4, '0')}
+                                                    <span className="font-mono text-xs text-slate-600">
+                                                        ID: SUP-
+                                                        {supplier.id.toString().padStart(4, '0')}
                                                     </span>
                                                 </div>
                                             </div>
@@ -93,7 +214,7 @@ export function SupplierTable({
                                         <TableCell>
                                             {supplier.phone ? (
                                                 <div className="flex items-center gap-2">
-                                                    <span className="text-xs font-mono text-slate-700 dark:text-neutral-300">
+                                                    <span className="font-mono text-xs text-slate-800">
                                                         {supplier.phone}
                                                     </span>
                                                     {waUrl && (
@@ -101,24 +222,28 @@ export function SupplierTable({
                                                             href={waUrl}
                                                             target="_blank"
                                                             rel="noopener noreferrer"
+                                                            aria-label={`Chat WhatsApp ${supplier.name}`}
                                                             title="Chat WhatsApp"
-                                                            className="flex size-6 items-center justify-center rounded-md bg-emerald-50 text-emerald-600 hover:bg-emerald-100 hover:text-emerald-700 transition-colors dark:bg-emerald-950/50 dark:text-emerald-400"
+                                                            className="flex size-7 items-center justify-center rounded-md bg-emerald-50 text-emerald-700 transition-colors hover:bg-emerald-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700"
                                                         >
-                                                            <MessageCircle className="size-3.5" />
+                                                            <MessageCircle
+                                                                className="size-3.5"
+                                                                aria-hidden="true"
+                                                            />
                                                         </a>
                                                     )}
                                                 </div>
                                             ) : (
-                                                <span className="text-xs text-slate-400 italic">
+                                                <span className="text-xs italic text-slate-600">
                                                     Tidak ada kontak
                                                 </span>
                                             )}
                                         </TableCell>
 
                                         <TableCell>
-                                            <p className="text-xs text-slate-600 dark:text-neutral-300 line-clamp-2 max-w-[280px]">
+                                            <p className="line-clamp-2 max-w-[280px] text-xs text-slate-700">
                                                 {supplier.address || (
-                                                    <span className="text-slate-400 italic">
+                                                    <span className="italic text-slate-600">
                                                         Alamat belum dicatat
                                                     </span>
                                                 )}
@@ -129,14 +254,22 @@ export function SupplierTable({
                                             <div className="inline-flex flex-col items-center">
                                                 <Badge
                                                     variant="secondary"
-                                                    className="bg-slate-100 text-slate-700 dark:bg-neutral-800 dark:text-neutral-300 font-mono text-xs gap-1 font-semibold"
+                                                    className="gap-1 border-slate-300 bg-slate-100 font-mono text-xs font-semibold tabular-nums text-slate-800"
                                                 >
-                                                    <PackageCheck className="size-3 text-primary" />
-                                                    {supplier.batches_count ?? 0} Batch
+                                                    <PackageCheck
+                                                        className="size-3 text-teal-700"
+                                                        aria-hidden="true"
+                                                    />
+                                                    <span>
+                                                        {supplier.batches_count ?? 0} Batch
+                                                    </span>
                                                 </Badge>
                                                 {(supplier.total_stock_received ?? 0) > 0 && (
-                                                    <span className="text-[10px] text-slate-400 mt-0.5 font-mono">
-                                                        ({(supplier.total_stock_received ?? 0).toLocaleString('id-ID')} unit)
+                                                    <span className="mt-0.5 font-mono text-xs tabular-nums text-slate-600">
+                                                        {(
+                                                            supplier.total_stock_received ?? 0
+                                                        ).toLocaleString('id-ID')}{' '}
+                                                        unit
                                                     </span>
                                                 )}
                                             </div>
@@ -146,30 +279,35 @@ export function SupplierTable({
                                             <div className="flex items-center justify-end gap-1">
                                                 <Link
                                                     href={`/admin/suppliers/${supplier.id}`}
-                                                    className="inline-flex size-8 items-center justify-center rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 hover:text-primary dark:border-neutral-700 dark:text-neutral-300 dark:hover:bg-neutral-800 transition-colors"
+                                                    aria-label={`Lihat detail ${supplier.name}`}
                                                     title="Lihat Detail Riwayat"
+                                                    className="inline-flex size-8 items-center justify-center rounded-lg border border-slate-300 text-slate-700 transition-colors hover:bg-slate-100 hover:text-teal-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700"
                                                 >
-                                                    <Eye className="size-4" />
+                                                    <Eye className="size-4" aria-hidden="true" />
                                                 </Link>
 
                                                 <Button
+                                                    type="button"
                                                     variant="outline"
                                                     size="icon"
                                                     onClick={() => onEdit(supplier)}
-                                                    className="size-8 rounded-lg border-slate-200 text-slate-600 hover:bg-teal-50 hover:text-primary hover:border-teal-200 dark:border-neutral-700 dark:text-neutral-300 dark:hover:bg-neutral-800"
+                                                    aria-label={`Edit ${supplier.name}`}
                                                     title="Edit Data Supplier"
+                                                    className="size-8 rounded-lg border-slate-300 text-slate-700 hover:border-teal-300 hover:bg-teal-50 hover:text-teal-800 focus-visible:ring-2 focus-visible:ring-teal-700"
                                                 >
-                                                    <Edit2 className="size-4" />
+                                                    <Edit2 className="size-4" aria-hidden="true" />
                                                 </Button>
 
                                                 <Button
+                                                    type="button"
                                                     variant="outline"
                                                     size="icon"
                                                     onClick={() => onDelete(supplier)}
-                                                    className="size-8 rounded-lg border-slate-200 text-slate-600 hover:bg-red-50 hover:text-red-600 hover:border-red-200 dark:border-neutral-700 dark:text-neutral-300 dark:hover:bg-neutral-800"
+                                                    aria-label={`Hapus ${supplier.name}`}
                                                     title="Hapus Supplier"
+                                                    className="size-8 rounded-lg border-slate-300 text-slate-700 hover:border-red-300 hover:bg-red-50 hover:text-red-700 focus-visible:ring-2 focus-visible:ring-red-700"
                                                 >
-                                                    <Trash2 className="size-4" />
+                                                    <Trash2 className="size-4" aria-hidden="true" />
                                                 </Button>
                                             </div>
                                         </TableCell>
@@ -179,12 +317,15 @@ export function SupplierTable({
                         ) : (
                             <TableRow>
                                 <TableCell colSpan={6} className="h-44 text-center">
-                                    <div className="flex flex-col items-center justify-center text-slate-400 dark:text-neutral-500">
-                                        <Truck className="size-10 stroke-[1.25] text-slate-300 dark:text-neutral-600 mb-2" />
-                                        <p className="text-sm font-semibold text-slate-600 dark:text-neutral-300">
+                                    <div className="flex flex-col items-center justify-center">
+                                        <Truck
+                                            className="mb-2 size-10 stroke-[1.25] text-slate-500"
+                                            aria-hidden="true"
+                                        />
+                                        <p className="text-sm font-semibold text-slate-900">
                                             Tidak Ada Data Supplier
                                         </p>
-                                        <p className="text-xs text-slate-400 mt-0.5">
+                                        <p className="mt-0.5 text-xs text-slate-600">
                                             Belum ada supplier terdaftar atau tidak ditemukan dalam pencarian.
                                         </p>
                                     </div>
@@ -195,7 +336,6 @@ export function SupplierTable({
                 </Table>
             </div>
 
-            {/* Pagination Component */}
             <DataPagination data={suppliers} itemName="supplier" />
         </div>
     );

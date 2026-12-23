@@ -1,10 +1,4 @@
-import * as React from 'react';
-import {
-    ArrowDownRight,
-    ArrowUpRight,
-    Barcode,
-    Database,
-} from 'lucide-react';
+import { ArrowDownRight, ArrowUpRight, Database } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { DataPagination } from '@/components/ui/data-pagination';
 import {
@@ -22,20 +16,115 @@ interface InventoryMutationsTableProps {
     mutations: PaginatedData<StockMutationItem>;
 }
 
-export function InventoryMutationsTable({ mutations }: InventoryMutationsTableProps) {
+function MutationTypeBadge({ type }: { type?: 'inbound' | 'outbound' }) {
+    if (type === 'inbound') {
+        return (
+            <Badge className="gap-1 border-teal-300 bg-teal-50 text-xs font-bold text-teal-800">
+                <ArrowDownRight className="size-3" aria-hidden="true" />
+                <span>Masuk</span>
+            </Badge>
+        );
+    }
+
+    return (
+        <Badge className="gap-1 border-amber-300 bg-amber-50 text-xs font-bold text-amber-900">
+            <ArrowUpRight className="size-3" aria-hidden="true" />
+            <span>Keluar</span>
+        </Badge>
+    );
+}
+
+export function InventoryMutationsTable({
+    mutations,
+}: InventoryMutationsTableProps) {
     return (
         <div className="space-y-4">
-            <div className="overflow-x-auto rounded-xl border border-slate-200/80 bg-white dark:border-neutral-800 dark:bg-neutral-900 shadow-xs">
+            {/* Mobile Card List */}
+            <div className="space-y-3 md:hidden">
+                {mutations.data.length > 0 ? (
+                    mutations.data.map((mut) => (
+                        <article
+                            key={mut.id}
+                            className="space-y-2.5 rounded-xl border border-slate-200 bg-white p-4"
+                        >
+                            <div className="flex items-start justify-between gap-2">
+                                <div className="min-w-0 flex-1">
+                                    <p className="text-sm font-bold text-slate-900">
+                                        {mut.product_name}
+                                    </p>
+                                    <p className="mt-0.5 font-mono text-xs text-slate-600">
+                                        {formatDate(mut.created_at)} ({mut.time_ago})
+                                    </p>
+                                </div>
+                                <MutationTypeBadge type={mut.type} />
+                            </div>
+
+                            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-700">
+                                <span>
+                                    Batch:{' '}
+                                    <strong className="font-mono text-slate-900">
+                                        {mut.batch_number}
+                                    </strong>
+                                </span>
+                                <span>{mut.party}</span>
+                            </div>
+
+                            <div className="flex items-center justify-between border-t border-slate-100 pt-2.5 text-xs">
+                                <span
+                                    className={`font-mono font-bold tabular-nums ${
+                                        mut.type === 'inbound'
+                                            ? 'text-teal-700'
+                                            : 'text-amber-800'
+                                    }`}
+                                >
+                                    {mut.type === 'inbound' ? '+' : '-'}
+                                    {mut.qty.toLocaleString('id-ID')} {mut.unit_name}
+                                </span>
+                                <span className="font-mono font-bold tabular-nums text-slate-900">
+                                    {formatCurrency(mut.total_amount)}
+                                </span>
+                            </div>
+                        </article>
+                    ))
+                ) : (
+                    <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-slate-300 bg-white px-6 py-12 text-center">
+                        <Database className="mb-2 size-9 text-slate-500" aria-hidden="true" />
+                        <p className="text-sm font-semibold text-slate-900">
+                            Tidak Ada Riwayat Mutasi Stok
+                        </p>
+                        <p className="mt-1 text-xs text-slate-600">
+                            Belum ada pencatatan inbound obat masuk atau penjualan obat keluar.
+                        </p>
+                    </div>
+                )}
+            </div>
+
+            {/* Desktop Table */}
+            <div className="hidden overflow-x-auto rounded-xl border border-slate-200 bg-white md:block">
                 <Table>
                     <TableHeader>
-                        <TableRow className="bg-slate-50/75 dark:bg-neutral-800/50">
-                            <TableHead className="w-[110px] font-bold text-slate-700 dark:text-neutral-300">Jenis</TableHead>
-                            <TableHead className="min-w-[130px] font-bold text-slate-700 dark:text-neutral-300">Waktu</TableHead>
-                            <TableHead className="min-w-[180px] font-bold text-slate-700 dark:text-neutral-300">Produk Obat</TableHead>
-                            <TableHead className="min-w-[130px] font-bold text-slate-700 dark:text-neutral-300">No. Batch</TableHead>
-                            <TableHead className="min-w-[170px] font-bold text-slate-700 dark:text-neutral-300">Pihak / Referensi</TableHead>
-                            <TableHead className="w-[120px] text-right font-bold text-slate-700 dark:text-neutral-300">Kuantitas</TableHead>
-                            <TableHead className="min-w-[130px] text-right font-bold text-slate-700 dark:text-neutral-300">Nilai Transaksi</TableHead>
+                        <TableRow className="bg-slate-50">
+                            <TableHead className="w-[110px] font-bold text-slate-800">
+                                Jenis
+                            </TableHead>
+                            <TableHead className="min-w-[130px] font-bold text-slate-800">
+                                Waktu
+                            </TableHead>
+                            <TableHead className="min-w-[180px] font-bold text-slate-800">
+                                Produk Obat
+                            </TableHead>
+                            <TableHead className="min-w-[130px] font-bold text-slate-800">
+                                No. Batch
+                            </TableHead>
+                            <TableHead className="min-w-[170px] font-bold text-slate-800">
+                                Pihak / Referensi
+                            </TableHead>
+                            <TableHead className="w-[120px] text-right font-bold text-slate-800">
+                                Kuantitas
+                            </TableHead>
+                            <TableHead className="min-w-[130px] text-right font-bold text-slate-800">
+                                Nilai Transaksi
+                            </TableHead>
                         </TableRow>
                     </TableHeader>
 
@@ -44,52 +133,42 @@ export function InventoryMutationsTable({ mutations }: InventoryMutationsTablePr
                             mutations.data.map((mut) => (
                                 <TableRow
                                     key={mut.id}
-                                    className="hover:bg-slate-50/60 dark:hover:bg-neutral-800/40 transition-colors"
+                                    className="transition-colors hover:bg-slate-50/80"
                                 >
                                     <TableCell>
-                                        {mut.type === 'inbound' ? (
-                                            <Badge className="bg-teal-50 text-teal-800 border-teal-200 dark:bg-teal-950/50 dark:text-teal-300 gap-1 text-[11px] font-bold">
-                                                <ArrowDownRight className="size-3" />
-                                                Masuk
-                                            </Badge>
-                                        ) : (
-                                            <Badge className="bg-orange-50 text-orange-800 border-orange-200 dark:bg-orange-950/50 dark:text-orange-300 gap-1 text-[11px] font-bold">
-                                                <ArrowUpRight className="size-3" />
-                                                Keluar
-                                            </Badge>
-                                        )}
+                                        <MutationTypeBadge type={mut.type} />
                                     </TableCell>
 
                                     <TableCell>
                                         <div>
-                                            <p className="font-mono text-xs font-semibold text-slate-800 dark:text-neutral-200">
+                                            <p className="font-mono text-xs font-semibold tabular-nums text-slate-800">
                                                 {formatDate(mut.created_at)}
                                             </p>
-                                            <p className="text-[10px] text-slate-400">
+                                            <p className="text-xs text-slate-600">
                                                 {mut.time_ago}
                                             </p>
                                         </div>
                                     </TableCell>
 
                                     <TableCell>
-                                        <p className="font-bold text-slate-900 dark:text-white text-xs">
+                                        <p className="text-xs font-bold text-slate-900">
                                             {mut.product_name}
                                         </p>
                                     </TableCell>
 
                                     <TableCell>
-                                        <span className="font-mono text-xs font-semibold text-slate-700 dark:text-neutral-300">
+                                        <span className="font-mono text-xs font-semibold text-slate-800">
                                             {mut.batch_number}
                                         </span>
                                     </TableCell>
 
                                     <TableCell>
                                         <div>
-                                            <p className="text-xs font-medium text-slate-800 dark:text-neutral-200">
+                                            <p className="text-xs font-medium text-slate-800">
                                                 {mut.party}
                                             </p>
                                             {mut.invoice && (
-                                                <p className="font-mono text-[11px] text-slate-400">
+                                                <p className="font-mono text-xs text-slate-600">
                                                     {mut.invoice}
                                                 </p>
                                             )}
@@ -98,22 +177,22 @@ export function InventoryMutationsTable({ mutations }: InventoryMutationsTablePr
 
                                     <TableCell className="text-right">
                                         <span
-                                            className={`font-mono text-xs font-bold ${
+                                            className={`font-mono text-xs font-bold tabular-nums ${
                                                 mut.type === 'inbound'
-                                                    ? 'text-teal-700 dark:text-teal-400'
-                                                    : 'text-orange-700 dark:text-orange-400'
+                                                    ? 'text-teal-700'
+                                                    : 'text-amber-800'
                                             }`}
                                         >
                                             {mut.type === 'inbound' ? '+' : '-'}
                                             {mut.qty.toLocaleString('id-ID')}{' '}
-                                            <span className="text-[10px] font-normal text-slate-400">
+                                            <span className="text-xs font-normal text-slate-600">
                                                 {mut.unit_name}
                                             </span>
                                         </span>
                                     </TableCell>
 
                                     <TableCell className="text-right">
-                                        <span className="font-mono text-xs font-bold text-slate-900 dark:text-white">
+                                        <span className="font-mono text-xs font-bold tabular-nums text-slate-900">
                                             {formatCurrency(mut.total_amount)}
                                         </span>
                                     </TableCell>
@@ -122,12 +201,15 @@ export function InventoryMutationsTable({ mutations }: InventoryMutationsTablePr
                         ) : (
                             <TableRow>
                                 <TableCell colSpan={7} className="h-44 text-center">
-                                    <div className="flex flex-col items-center justify-center text-slate-400 dark:text-neutral-500">
-                                        <Database className="size-10 stroke-[1.25] text-slate-300 dark:text-neutral-600 mb-2" />
-                                        <p className="text-sm font-semibold text-slate-600 dark:text-neutral-300">
+                                    <div className="flex flex-col items-center justify-center">
+                                        <Database
+                                            className="mb-2 size-10 stroke-[1.25] text-slate-500"
+                                            aria-hidden="true"
+                                        />
+                                        <p className="text-sm font-semibold text-slate-900">
                                             Tidak Ada Riwayat Mutasi Stok
                                         </p>
-                                        <p className="text-xs text-slate-400 mt-0.5">
+                                        <p className="mt-0.5 text-xs text-slate-600">
                                             Belum ada pencatatan inbound obat masuk atau penjualan obat keluar.
                                         </p>
                                     </div>

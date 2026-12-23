@@ -264,7 +264,19 @@ class ReportManagementTest extends TestCase
         $response = $this->actingAs($this->admin)->get('/admin/reports/export');
 
         $response->assertStatus(200);
-        $response->assertHeader('content-type', 'text/csv; charset=UTF-8');
+        $response->assertHeader('content-type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+
+        $summaryResponse = $this->actingAs($this->admin)->get('/admin/reports/export?scope=summary');
+        $summaryResponse->assertStatus(200);
+        $summaryResponse->assertHeader('content-type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+
+        $txResponse = $this->actingAs($this->admin)->get('/admin/reports/export?scope=transactions');
+        $txResponse->assertStatus(200);
+        $txResponse->assertHeader('content-type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+
+        $csvResponse = $this->actingAs($this->admin)->get('/admin/reports/export?format=csv');
+        $csvResponse->assertStatus(200);
+        $csvResponse->assertHeader('content-type', 'text/csv; charset=UTF-8');
     }
 
     public function test_cashier_cannot_access_reports(): void

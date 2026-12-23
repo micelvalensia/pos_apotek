@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { BarChart3, Info, TrendingUp } from 'lucide-react';
+import { BarChart3, TrendingUp } from 'lucide-react';
 import { formatCurrency } from '@/lib/utils';
 import type { ChartDataPoint } from '@/types';
 
@@ -8,98 +8,123 @@ interface RevenueCogsChartProps {
 }
 
 export function RevenueCogsChart({ data }: RevenueCogsChartProps) {
-    const [hoveredPoint, setHoveredPoint] = React.useState<ChartDataPoint | null>(null);
+    const [activePoint, setActivePoint] = React.useState<ChartDataPoint | null>(
+        null,
+    );
 
     const maxVal = React.useMemo(() => {
         if (data.length === 0) return 100000;
-        const highest = Math.max(...data.map((d) => Math.max(d.revenue, d.cogs, d.net_profit)));
+        const highest = Math.max(
+            ...data.map((d) => Math.max(d.revenue, d.cogs, d.net_profit)),
+        );
         return highest > 0 ? highest * 1.15 : 100000;
     }, [data]);
 
     if (data.length === 0) {
         return (
-            <div className="flex flex-col items-center justify-center p-12 text-center text-slate-400 dark:text-neutral-500 rounded-xl border border-slate-200/80 dark:border-neutral-800 bg-white dark:bg-neutral-900">
-                <BarChart3 className="size-8 stroke-[1.5] mb-2" />
-                <p className="text-xs font-semibold">Belum Ada Data Transaksi pada Periode Ini</p>
-                <p className="text-[11px] text-slate-400 mt-0.5">
+            <section
+                aria-label="Grafik tren finansial"
+                className="flex flex-col items-center justify-center rounded-xl border border-dashed border-slate-300 bg-white p-12 text-center"
+            >
+                <BarChart3
+                    className="mb-2 size-8 stroke-[1.5] text-slate-500"
+                    aria-hidden="true"
+                />
+                <p className="text-xs font-semibold text-slate-900">
+                    Belum Ada Data Transaksi pada Periode Ini
+                </p>
+                <p className="mt-1 text-xs text-slate-600">
                     Ganti filter rentang tanggal atau metode pembayaran untuk melihat tren pendapatan.
                 </p>
-            </div>
+            </section>
         );
     }
 
     return (
-        <div className="space-y-4 rounded-xl border border-slate-200/80 dark:border-neutral-800 bg-white dark:bg-neutral-900 p-4 shadow-xs">
-            {/* Header with Title and Legend */}
-            <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between border-b border-slate-100 dark:border-neutral-800 pb-3">
+        <section
+            aria-label="Grafik tren finansial"
+            className="space-y-4 rounded-xl border border-slate-200 bg-white p-4"
+        >
+            <div className="flex flex-col gap-2 border-b border-slate-100 pb-3 sm:flex-row sm:items-center sm:justify-between">
                 <div className="space-y-0.5">
-                    <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                        <TrendingUp className="size-4 text-primary" />
-                        Tren Finansial: Revenue (Omzet) vs Modal HPP (COGS)
-                    </h3>
-                    <p className="text-xs text-slate-500 dark:text-neutral-400">
+                    <h2 className="flex items-center gap-2 text-sm font-bold text-slate-900">
+                        <TrendingUp
+                            className="size-4 text-teal-700"
+                            aria-hidden="true"
+                        />
+                        <span>Tren Finansial: Revenue (Omzet) vs Modal HPP (COGS)</span>
+                    </h2>
+                    <p className="text-xs text-slate-600">
                         Perbandingan pendapatan kotor terhadap modal barang dan laba bersih per hari.
                     </p>
                 </div>
 
-                {/* Legends */}
-                <div className="flex items-center gap-3 text-xs font-semibold">
-                    <div className="flex items-center gap-1.5 text-teal-700 dark:text-teal-400">
-                        <span className="size-2.5 rounded-sm bg-teal-600 inline-block" />
+                <div className="flex flex-wrap items-center gap-3 text-xs font-semibold">
+                    <div className="flex items-center gap-1.5 text-teal-800">
+                        <span
+                            className="inline-block size-2.5 rounded-sm bg-teal-700"
+                            aria-hidden="true"
+                        />
                         <span>Revenue (Omzet)</span>
                     </div>
-                    <div className="flex items-center gap-1.5 text-slate-500 dark:text-slate-400">
-                        <span className="size-2.5 rounded-sm bg-slate-400 inline-block" />
+                    <div className="flex items-center gap-1.5 text-slate-700">
+                        <span
+                            className="inline-block size-2.5 rounded-sm bg-slate-500"
+                            aria-hidden="true"
+                        />
                         <span>Modal HPP (COGS)</span>
                     </div>
-                    <div className="flex items-center gap-1.5 text-emerald-600 dark:text-emerald-400">
-                        <span className="size-2.5 rounded-sm bg-emerald-500 inline-block" />
+                    <div className="flex items-center gap-1.5 text-emerald-800">
+                        <span
+                            className="inline-block size-2.5 rounded-sm bg-emerald-600"
+                            aria-hidden="true"
+                        />
                         <span>Net Profit</span>
                     </div>
                 </div>
             </div>
 
-            {/* Interactive Bar Chart Visualizer */}
-            <div className="relative pt-4 pb-2">
-                <div className="flex items-end gap-2 h-56 overflow-x-auto pb-4 pr-2">
+            <div className="relative pb-2 pt-4">
+                <div className="flex h-56 items-end gap-2 overflow-x-auto pb-4 pr-2">
                     {data.map((point, index) => {
-                        const revenueHeight = Math.max(4, (point.revenue / maxVal) * 100);
+                        const revenueHeight = Math.max(
+                            4,
+                            (point.revenue / maxVal) * 100,
+                        );
                         const cogsHeight = Math.max(4, (point.cogs / maxVal) * 100);
-                        const profitHeight = Math.max(4, (point.net_profit / maxVal) * 100);
+                        const profitHeight = Math.max(
+                            4,
+                            (point.net_profit / maxVal) * 100,
+                        );
 
                         return (
                             <div
-                                key={index}
-                                className="flex-1 min-w-[36px] max-w-[64px] flex flex-col items-center gap-1.5 group cursor-pointer"
-                                onMouseEnter={() => setHoveredPoint(point)}
-                                onMouseLeave={() => setHoveredPoint(null)}
+                                key={`${point.date}-${index}`}
+                                tabIndex={0}
+                                role="group"
+                                aria-label={`${point.date}: Revenue ${formatCurrency(point.revenue)}, COGS ${formatCurrency(point.cogs)}, Net Profit ${formatCurrency(point.net_profit)}`}
+                                className="group flex min-w-[36px] max-w-[64px] flex-1 cursor-pointer flex-col items-center gap-1.5 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700"
+                                onMouseEnter={() => setActivePoint(point)}
+                                onMouseLeave={() => setActivePoint(null)}
+                                onFocus={() => setActivePoint(point)}
+                                onBlur={() => setActivePoint(null)}
                             >
-                                {/* Bars Group */}
-                                <div className="w-full h-44 flex items-end justify-center gap-1 bg-slate-50/50 dark:bg-neutral-800/30 rounded-t-lg p-1 transition-all group-hover:bg-slate-100 dark:group-hover:bg-neutral-800">
-                                    {/* Revenue Bar */}
+                                <div className="flex h-44 w-full items-end justify-center gap-1 rounded-t-lg bg-slate-50 p-1 transition-colors group-hover:bg-slate-100">
                                     <div
                                         style={{ height: `${revenueHeight}%` }}
-                                        className="w-1/3 bg-teal-600 dark:bg-teal-500 rounded-t-sm transition-all group-hover:opacity-90 shadow-xs"
-                                        title={`Revenue: ${formatCurrency(point.revenue)}`}
+                                        className="w-1/3 rounded-t-sm bg-teal-700 transition-opacity group-hover:opacity-90"
                                     />
-
-                                    {/* COGS Bar */}
                                     <div
                                         style={{ height: `${cogsHeight}%` }}
-                                        className="w-1/3 bg-slate-400 dark:bg-slate-500 rounded-t-sm transition-all group-hover:opacity-90 shadow-xs"
-                                        title={`COGS: ${formatCurrency(point.cogs)}`}
+                                        className="w-1/3 rounded-t-sm bg-slate-500 transition-opacity group-hover:opacity-90"
                                     />
-
-                                    {/* Net Profit Bar */}
                                     <div
                                         style={{ height: `${profitHeight}%` }}
-                                        className="w-1/3 bg-emerald-500 dark:bg-emerald-400 rounded-t-sm transition-all group-hover:opacity-90 shadow-xs"
-                                        title={`Net Profit: ${formatCurrency(point.net_profit)}`}
+                                        className="w-1/3 rounded-t-sm bg-emerald-600 transition-opacity group-hover:opacity-90"
                                     />
                                 </div>
 
-                                {/* X-Axis Date Label */}
-                                <span className="text-[10px] font-mono text-slate-500 dark:text-neutral-400 truncate text-center w-full">
+                                <span className="w-full truncate text-center font-mono text-[10px] text-slate-600">
                                     {point.label}
                                 </span>
                             </div>
@@ -107,33 +132,40 @@ export function RevenueCogsChart({ data }: RevenueCogsChartProps) {
                     })}
                 </div>
 
-                {/* Tooltip Box when Hovering a Date */}
-                {hoveredPoint && (
-                    <div className="absolute top-2 right-2 rounded-lg border border-slate-200 bg-white/95 dark:border-neutral-700 dark:bg-neutral-900/95 p-3 shadow-lg text-xs space-y-1 z-10 backdrop-blur-sm">
-                        <p className="font-bold text-slate-900 dark:text-white border-b border-slate-100 dark:border-neutral-800 pb-1">
-                            Tanggal: {hoveredPoint.date} ({hoveredPoint.label})
+                {activePoint && (
+                    <div className="absolute right-2 top-2 z-10 space-y-1 rounded-lg border border-slate-200 bg-white p-3 text-xs shadow-md">
+                        <p className="border-b border-slate-100 pb-1 font-bold text-slate-900">
+                            Tanggal: {activePoint.date} ({activePoint.label})
                         </p>
-                        <div className="flex justify-between gap-4 text-teal-700 dark:text-teal-400 font-semibold">
+                        <div className="flex justify-between gap-4 font-semibold text-teal-800">
                             <span>Revenue (Omzet):</span>
-                            <span className="font-mono">{formatCurrency(hoveredPoint.revenue)}</span>
+                            <span className="font-mono tabular-nums">
+                                {formatCurrency(activePoint.revenue)}
+                            </span>
                         </div>
-                        <div className="flex justify-between gap-4 text-slate-500 dark:text-neutral-400">
+                        <div className="flex justify-between gap-4 text-slate-700">
                             <span>Modal HPP (COGS):</span>
-                            <span className="font-mono">{formatCurrency(hoveredPoint.cogs)}</span>
+                            <span className="font-mono tabular-nums">
+                                {formatCurrency(activePoint.cogs)}
+                            </span>
                         </div>
-                        {hoveredPoint.tax > 0 && (
-                            <div className="flex justify-between gap-4 text-slate-500 dark:text-neutral-400">
+                        {activePoint.tax > 0 && (
+                            <div className="flex justify-between gap-4 text-slate-700">
                                 <span>Pajak (PPN):</span>
-                                <span className="font-mono">+{formatCurrency(hoveredPoint.tax)}</span>
+                                <span className="font-mono tabular-nums">
+                                    +{formatCurrency(activePoint.tax)}
+                                </span>
                             </div>
                         )}
-                        <div className="flex justify-between gap-4 text-emerald-600 dark:text-emerald-400 font-bold border-t border-slate-100 dark:border-neutral-800 pt-1">
+                        <div className="flex justify-between gap-4 border-t border-slate-100 pt-1 font-bold text-emerald-800">
                             <span>Laba Bersih:</span>
-                            <span className="font-mono">{formatCurrency(hoveredPoint.net_profit)}</span>
+                            <span className="font-mono tabular-nums">
+                                {formatCurrency(activePoint.net_profit)}
+                            </span>
                         </div>
                     </div>
                 )}
             </div>
-        </div>
+        </section>
     );
 }

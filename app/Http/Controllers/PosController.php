@@ -25,9 +25,10 @@ class PosController extends Controller
     public function index(Request $request): Response
     {
         $search = $request->input('search');
+        $stockFilter = (string) $request->input('stock_filter', 'all');
 
         return Inertia::render('pos/index', [
-            'catalog' => $this->posSaleService->getPosCatalog($search),
+            'catalog' => $this->posSaleService->getPosCatalog($search, $stockFilter, 24),
             'store' => $this->settingService->getStoreInfo(),
             'tax' => [
                 'percentage' => $this->settingService->getTaxPercentage(),
@@ -36,6 +37,7 @@ class PosController extends Controller
             ],
             'filters' => [
                 'search' => $search ?? '',
+                'stock_filter' => $stockFilter,
             ],
         ]);
     }

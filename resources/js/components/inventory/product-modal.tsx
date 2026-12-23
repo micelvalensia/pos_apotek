@@ -3,6 +3,11 @@ import { useForm } from '@inertiajs/react';
 import { Barcode, Plus, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import InputError from '@/components/input-error';
+import {
+    cropImageToSquareFile,
+    ProductImageCropField,
+    type ImageCropPosition,
+} from '@/components/inventory/product-image-crop-field';
 import { Button } from '@/components/ui/button';
 import { SearchableSelect } from '@/components/ui/searchable-select';
 import {
@@ -32,24 +37,38 @@ export function ProductModal({
     suppliers,
 }: ProductModalProps) {
     const isEdit = Boolean(product);
+    const [imagePreview, setImagePreview] = React.useState<string | null>(null);
+    const [crop, setCrop] = React.useState<ImageCropPosition>({ x: 50, y: 50 });
+    const [hasCropChanged, setHasCropChanged] = React.useState(false);
+    const fileInputRef = React.useRef<HTMLInputElement>(null);
 
-    const { data, setData, post, put, processing, errors, reset, clearErrors } =
-        useForm({
-            name: '',
-            barcode: '',
-            base_unit_name: 'tablet',
-            units: [
-                { unit_name: 'Strip', multiplier: 10, selling_price: 10000 },
-                { unit_name: 'Box', multiplier: 100, selling_price: 90000 },
-            ],
-            initial_batch: {
-                supplier_id: suppliers[0]?.id ? String(suppliers[0].id) : '',
-                batch_number: '',
-                base_qty: 100,
-                expiry_date: '',
-                cost_per_base_unit: 500,
-            },
-        });
+    const {
+        data,
+        setData,
+        post,
+        transform,
+        processing,
+        errors,
+        reset,
+        clearErrors,
+    } = useForm({
+        name: '',
+        barcode: '',
+        base_unit_name: 'tablet',
+        image: null as File | null,
+        remove_image: false,
+        units: [
+            { id: null as number | null, unit_name: 'Strip', multiplier: 10, selling_price: 10000 },
+            { id: null as number | null, unit_name: 'Box', multiplier: 100, selling_price: 90000 },
+        ],
+        initial_batch: {
+            supplier_id: suppliers[0]?.id ? String(suppliers[0].id) : '',
+            batch_number: '',
+            base_qty: 100,
+            expiry_date: '',
+            cost_per_base_unit: 500,
+        },
+    });
 
     React.useEffect(() => {
         if (open) {
@@ -58,13 +77,24 @@ export function ProductModal({
                     name: product.name,
                     barcode: product.barcode ?? '',
                     base_unit_name: product.base_unit_name,
-                    units: product.units && product.units.length > 0
-                        ? product.units.map((u) => ({
-                              unit_name: u.unit_name,
-                              multiplier: u.multiplier,
-                              selling_price: Number(u.selling_price),
-                          }))
-                        : [{ unit_name: 'Strip', multiplier: 10, selling_price: 10000 }],
+                    image: null,
+                    remove_image: false,
+                    units:
+                        product.units && product.units.length > 0
+                            ? product.units.map((u) => ({
+                                  id: u.id ?? null,
+                                  unit_name: u.unit_name,
+                                  multiplier: u.multiplier,
+                                  selling_price: Number(u.selling_price),
+                              }))
+                            : [
+                                  {
+                                      id: null,
+                                      unit_name: 'Strip',
+                                      multiplier: 10,
+                                      selling_price: 10000,
+                                  },
+                              ],
                     initial_batch: {
                         supplier_id: '',
                         batch_number: '',
@@ -73,23 +103,59 @@ export function ProductModal({
                         cost_per_base_unit: 0,
                     },
                 });
+                setImagePreview(product.image_url ?? null);
+                setCrop({ x: 50, y: 50 });
+                setHasCropChanged(false);
             } else {
                 reset();
+                setImagePreview(null);
+                setCrop({ x: 50, y: 50 });
+                setHasCropChanged(false);
                 if (suppliers.length > 0) {
                     setData('initial_batch', {
                         supplier_id: String(suppliers[0].id),
-                        batch_number: 'BATCH-' + Math.floor(1000 + Math.random() * 9000),
+                        batch_number:
+                            'BATCH-' + Math.floor(1000 + Math.random() * 9000),
                         base_qty: 100,
-                        expiry_date: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000)
+                        expiry_date: new Date(
+                            Date.now() + 365 * 24 * 60 * 60 * 1000,
+                        )
                             .toISOString()
                             .split('T')[0],
                         cost_per_base_unit: 500,
                     });
                 }
             }
+            if (fileInputRef.current) {
+                fileInputRef.current.value = '';
+            }
             clearErrors();
         }
     }, [open, product]);
+
+    const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+        const file = e.target.files?.[0] ?? null;
+        if (!file) return;
+        setData((prev) => ({ ...prev, image: file, remove_image: false }));
+        setImagePreview(URL.createObjectURL(file));
+        setCrop({ x: 50, y: 50 });
+        setHasCropChanged(true);
+    };
+
+    const handleRemoveImage = () => {
+        setData((prev) => ({ ...prev, image: null, remove_image: true }));
+        setImagePreview(null);
+        setCrop({ x: 50, y: 50 });
+        setHasCropChanged(false);
+        if (fileInputRef.current) {
+            fileInputRef.current.value = '';
+        }
+    };
+
+    const handleCropChange = (nextCrop: ImageCropPosition) => {
+        setCrop(nextCrop);
+        setHasCropChanged(true);
+    };
 
     const handleGenerateBarcode = () => {
         const randomCode = '899' + Math.floor(100000000 + Math.random() * 900000000);
@@ -99,7 +165,7 @@ export function ProductModal({
     const addUnitRow = () => {
         setData('units', [
             ...data.units,
-            { unit_name: '', multiplier: 1, selling_price: 0 },
+            { id: null, unit_name: '', multiplier: 1, selling_price: 0 },
         ]);
     };
 
@@ -123,11 +189,25 @@ export function ProductModal({
         setData('units', updated);
     };
 
-    const handleSubmit = (e: React.FormEvent) => {
+    const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
 
+        let croppedFile: File | null = data.image;
+        if (imagePreview && (data.image || hasCropChanged)) {
+            const result = await cropImageToSquareFile(imagePreview, crop);
+            if (result) {
+                croppedFile = result;
+            }
+        }
+
         if (isEdit && product) {
-            put(`/admin/inventory/${product.id}`, {
+            transform((formData) => ({
+                ...formData,
+                image: croppedFile,
+                _method: 'put',
+            }));
+            post(`/admin/inventory/${product.id}`, {
+                forceFormData: true,
                 preserveScroll: true,
                 onSuccess: () => {
                     toast.success('Master data obat berhasil diperbarui!');
@@ -139,15 +219,24 @@ export function ProductModal({
                 },
             });
         } else {
+            transform((formData) => ({
+                ...formData,
+                image: croppedFile,
+            }));
             post('/admin/inventory', {
+                forceFormData: true,
                 preserveScroll: true,
                 onSuccess: () => {
-                    toast.success('Produk obat baru & stok batch awal berhasil ditambahkan!');
+                    toast.success(
+                        'Produk obat baru & stok batch awal berhasil ditambahkan!',
+                    );
                     onOpenChange(false);
                     reset();
                 },
                 onError: () => {
-                    toast.error('Gagal menambahkan produk baru. Pastikan seluruh kolom wajib dan supplier terisi.');
+                    toast.error(
+                        'Gagal menambahkan produk baru. Pastikan seluruh kolom wajib dan supplier terisi.',
+                    );
                 },
             });
         }
@@ -190,6 +279,16 @@ export function ProductModal({
                                 />
                                 <InputError message={errors.name} />
                             </div>
+
+                            <ProductImageCropField
+                                imagePreview={imagePreview}
+                                crop={crop}
+                                error={errors.image}
+                                fileInputRef={fileInputRef}
+                                onImageChange={handleImageChange}
+                                onRemoveImage={handleRemoveImage}
+                                onCropChange={handleCropChange}
+                            />
 
                             <div className="space-y-1.5">
                                 <Label htmlFor="barcode" className="text-xs font-semibold">
@@ -444,22 +543,27 @@ export function ProductModal({
                         </div>
                     )}
 
-                    <DialogFooter className="gap-2 sm:gap-0 pt-3">
+                    <DialogFooter className="gap-2.5 border-t border-slate-200 pt-4">
                         <Button
                             type="button"
                             variant="outline"
                             onClick={() => onOpenChange(false)}
                             disabled={processing}
+                            className="h-10"
                         >
                             Batal
                         </Button>
                         <Button
                             type="submit"
                             disabled={processing}
-                            className="bg-primary hover:bg-primary/90 text-white gap-2 font-medium"
+                            className="h-10 gap-2 bg-teal-700 font-semibold text-white hover:bg-teal-800"
                         >
                             {processing && <Spinner className="size-4" />}
-                            {isEdit ? 'Simpan Perubahan' : 'Daftarkan Produk & Simpan Stok'}
+                            <span>
+                                {isEdit
+                                    ? 'Simpan Perubahan'
+                                    : 'Daftarkan Produk & Simpan Stok'}
+                            </span>
                         </Button>
                     </DialogFooter>
                 </form>

@@ -1,6 +1,7 @@
 import * as React from 'react';
-import { Head, router, usePage } from '@inertiajs/react';
-import { Calendar, ShoppingCart, User as UserIcon } from 'lucide-react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
+import { Calendar, LogOut, ShoppingCart, User as UserIcon } from 'lucide-react';
+import { logout } from '@/routes';
 import { toast } from 'sonner';
 import {
     PosBarcodeScanner,
@@ -14,6 +15,7 @@ import { Button } from '@/components/ui/button';
 import { usePosCart } from '@/hooks/use-pos-cart';
 import { cn, formatCurrency } from '@/lib/utils';
 import type {
+    PaginatedData,
     PosProduct,
     SaleReceipt,
     StoreSettings,
@@ -23,15 +25,16 @@ import type {
 type MobilePosTab = 'catalog' | 'cart';
 
 interface PosIndexProps {
-    catalog: PosProduct[];
+    catalog: PaginatedData<PosProduct>;
     store: StoreSettings;
     tax: TaxSettings & { effective_rate: number };
     filters: {
         search?: string;
+        stock_filter?: string;
     };
 }
 
-export default function PosIndex({ catalog, store, tax }: PosIndexProps) {
+export default function PosIndex({ catalog, store, tax, filters }: PosIndexProps) {
     const { auth } = usePage().props;
     const [checkoutModalOpen, setCheckoutModalOpen] = React.useState(false);
     const [receiptModalOpen, setReceiptModalOpen] = React.useState(false);
@@ -156,7 +159,7 @@ export default function PosIndex({ catalog, store, tax }: PosIndexProps) {
         <>
             <Head title="POS Kasir - POS Apotek" />
 
-            <div className={cn('space-y-4', showMobileCartBar && 'pb-24 lg:pb-0')}>
+            <div className={cn('space-y-4 lg:pb-6', showMobileCartBar && 'pb-24 lg:pb-6')}>
                 <header className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3.5 dark:border-neutral-800 dark:bg-neutral-900 sm:flex-row sm:items-center sm:justify-between">
                     <div className="flex items-start gap-3">
                         <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-teal-700 text-white dark:bg-teal-500 dark:text-slate-950">
@@ -179,7 +182,7 @@ export default function PosIndex({ catalog, store, tax }: PosIndexProps) {
                         </div>
                     </div>
 
-                    <div className="flex items-center gap-2 self-start sm:self-center">
+                    <div className="flex flex-wrap items-center gap-2 self-start sm:self-center">
                         {isTaxEnabled ? (
                             <span className="rounded-md border border-teal-200 bg-teal-50 px-2.5 py-1 font-mono text-xs font-semibold text-teal-800 dark:border-teal-900 dark:bg-teal-950 dark:text-teal-200">
                                 PPN Aktif: {taxRate}%
@@ -188,6 +191,18 @@ export default function PosIndex({ catalog, store, tax }: PosIndexProps) {
                             <span className="rounded-md border border-slate-300 bg-slate-100 px-2.5 py-1 font-mono text-xs font-semibold text-slate-700 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-200">
                                 PPN Non-Aktif (0%)
                             </span>
+                        )}
+
+                        {!isAdmin && (
+                            <Link
+                                href={logout()}
+                                method="post"
+                                as="button"
+                                className="inline-flex h-10 items-center gap-1.5 rounded-lg border border-red-200 bg-red-50 px-3 text-xs font-semibold text-red-700 transition-colors hover:bg-red-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-700 sm:h-8"
+                            >
+                                <LogOut className="size-3.5" aria-hidden="true" />
+                                <span>Keluar</span>
+                            </Link>
                         )}
                     </div>
                 </header>
@@ -211,7 +226,7 @@ export default function PosIndex({ catalog, store, tax }: PosIndexProps) {
                                 : 'text-slate-700 hover:bg-slate-100 dark:text-neutral-200 dark:hover:bg-neutral-800',
                         )}
                     >
-                        Katalog Obat ({catalog.length})
+                        Katalog Obat ({catalog.total})
                     </button>
                     <button
                         type="button"
@@ -249,6 +264,7 @@ export default function PosIndex({ catalog, store, tax }: PosIndexProps) {
                         />
                         <PosCatalogGrid
                             catalog={catalog}
+                            filters={filters}
                             cartQtyByProduct={cartQtyByProduct}
                             canManageInventory={isAdmin}
                             onAddToCart={addToCart}

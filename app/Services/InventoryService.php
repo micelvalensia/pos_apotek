@@ -9,8 +9,10 @@ use App\Models\SaleItem;
 use App\Models\Supplier;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Pagination\LengthAwarePaginator as ConcretePaginator;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use RuntimeException;
 
 class InventoryService
@@ -267,9 +269,15 @@ class InventoryService
     public function storeProduct(array $data): Product
     {
         return DB::transaction(function () use ($data) {
+            $imagePath = null;
+            if (! empty($data['image']) && $data['image'] instanceof UploadedFile) {
+                $imagePath = $data['image']->store('products', 'public');
+            }
+
             $product = Product::create([
                 'name' => trim($data['name']),
                 'barcode' => ! empty($data['barcode']) ? trim($data['barcode']) : null,
+                'image_path' => $imagePath,
                 'base_unit_name' => strtolower(trim($data['base_unit_name'])),
             ]);
 
@@ -346,23 +354,72 @@ class InventoryService
     public function updateProduct(Product $product, array $data): Product
     {
         return DB::transaction(function () use ($product, $data) {
+            $imagePath = $product->image_path;
+
+            if (! empty($data['remove_image']) && $imagePath) {
+                Storage::disk('public')->delete($imagePath);
+                $imagePath = null;
+            }
+
+            if (! empty($data['image']) && $data['image'] instanceof UploadedFile) {
+                if ($imagePath) {
+                    Storage::disk('public')->delete($imagePath);
+                }
+                $imagePath = $data['image']->store('products', 'public');
+            }
+
             $product->update([
                 'name' => trim($data['name']),
                 'barcode' => ! empty($data['barcode']) ? trim($data['barcode']) : null,
+                'image_path' => $imagePath,
                 'base_unit_name' => strtolower(trim($data['base_unit_name'])),
             ]);
 
             if (isset($data['units']) && is_array($data['units'])) {
-                // Delete existing units and recreate
-                $product->units()->delete();
+                $existingUnits = $product->units()->get()->keyBy('id');
+                $keptUnitIds = [];
 
-                foreach ($data['units'] as $unit) {
-                    ProductUnit::create([
-                        'product_id' => $product->id,
-                        'unit_name' => trim($unit['unit_name']),
-                        'multiplier' => max(1, (int) $unit['multiplier']),
-                        'selling_price' => (float) $unit['selling_price'],
-                    ]);
+                foreach ($data['units'] as $unitData) {
+                    $unitName = trim($unitData['unit_name']);
+                    $multiplier = max(1, (int) $unitData['multiplier']);
+                    $sellingPrice = (float) $unitData['selling_price'];
+
+                    $unitId = ! empty($unitData['id']) ? (int) $unitData['id'] : null;
+                    $existing = $unitId ? $existingUnits->get($unitId) : null;
+
+                    if (! $existing) {
+                        $existing = $existingUnits->first(
+                            fn (ProductUnit $u) => ! in_array($u->id, $keptUnitIds, true)
+                                && strcasecmp($u->unit_name, $unitName) === 0
+                        );
+                    }
+
+                    if ($existing) {
+                        $existing->update([
+                            'unit_name' => $unitName,
+                            'multiplier' => $multiplier,
+                            'selling_price' => $sellingPrice,
+                        ]);
+                        $keptUnitIds[] = $existing->id;
+                    } else {
+                        $created = ProductUnit::create([
+                            'product_id' => $product->id,
+                            'unit_name' => $unitName,
+                            'multiplier' => $multiplier,
+                            'selling_price' => $sellingPrice,
+                        ]);
+                        $keptUnitIds[] = $created->id;
+                    }
+                }
+
+                $removedUnits = $existingUnits->reject(fn (ProductUnit $u) => in_array($u->id, $keptUnitIds, true));
+                foreach ($removedUnits as $removedUnit) {
+                    if ($removedUnit->saleItems()->exists()) {
+                        throw new RuntimeException(
+                            "Satuan '{$removedUnit->unit_name}' tidak dapat dihapus karena sudah pernah digunakan dalam transaksi penjualan."
+                        );
+                    }
+                    $removedUnit->delete();
                 }
             }
 
@@ -390,6 +447,9 @@ class InventoryService
         }
 
         return DB::transaction(function () use ($product) {
+            if ($product->image_path) {
+                Storage::disk('public')->delete($product->image_path);
+            }
             $product->units()->delete();
             $product->batches()->delete();
 

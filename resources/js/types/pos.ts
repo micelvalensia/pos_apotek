@@ -9,6 +9,7 @@ export interface PosProduct {
     id: number;
     name: string;
     barcode: string | null;
+    image_url?: string | null;
     base_unit_name: string;
     available_stock: number;
     units: PosProductUnit[];
@@ -59,5 +60,7 @@ export interface SaleReceipt {
         address: string;
         phone: string;
         receipt_footer: string;
+        receipt_paper_width?: number;
+        receipt_auto_print?: boolean;
     };
 }

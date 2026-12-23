@@ -6,6 +6,32 @@ export interface FinancialSummary {
     net_profit: number;
     profit_margin: number;
     total_transactions: number;
+    avg_transaction_value: number;
+}
+
+export interface PaymentMethodBreakdown {
+    payment_method: string;
+    transactions_count: number;
+    total_revenue: number;
+    total_tax: number;
+}
+
+export interface TopProductReport {
+    product_id: number;
+    product_name: string;
+    base_unit_name: string;
+    transactions_count: number;
+    total_qty_sold: number;
+    total_revenue: number;
+    total_cogs: number;
+    net_profit: number;
+}
+
+export interface InventoryReportHighlights {
+    inbound_total_value: number;
+    inbound_batches_count: number;
+    expired_stock_value: number;
+    expiring_soon_value: number;
 }
 
 export interface ChartDataPoint {

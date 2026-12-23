@@ -25,7 +25,26 @@ export function PosReceiptModal({
     receipt,
     onNewTransaction,
 }: PosReceiptModalProps) {
+    const lastAutoPrintedInvoiceRef = React.useRef<string | null>(null);
+
+    React.useEffect(() => {
+        if (!open || !receipt?.store.receipt_auto_print) return;
+        if (lastAutoPrintedInvoiceRef.current === receipt.invoice_number) return;
+        lastAutoPrintedInvoiceRef.current = receipt.invoice_number;
+
+        const timer = setTimeout(() => window.print(), 250);
+        return () => clearTimeout(timer);
+    }, [open, receipt]);
+
     if (!receipt) return null;
+
+    const paperWidth = receipt.store.receipt_paper_width ?? 80;
+    const paperSize =
+        paperWidth <= 52
+            ? 'ultra-compact'
+            : paperWidth <= 58
+              ? 'compact'
+              : 'standard';
 
     const handlePrint = () => {
         window.print();
@@ -48,6 +67,12 @@ export function PosReceiptModal({
 
                 <div
                     id="printable-receipt"
+                    data-paper-size={paperSize}
+                    style={
+                        {
+                            '--receipt-width': `${paperWidth}mm`,
+                        } as React.CSSProperties
+                    }
                     className="space-y-2.5 rounded-xl border border-slate-200 bg-slate-50 p-4 font-mono text-xs text-slate-900 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-100"
                 >
                     <div className="space-y-0.5 text-center">

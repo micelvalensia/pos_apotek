@@ -33,6 +33,7 @@ export function SupplierModal({
         useForm({
             name: '',
             phone: '',
+            address: '',
         });
 
     React.useEffect(() => {
@@ -41,6 +42,7 @@ export function SupplierModal({
                 setData({
                     name: supplier.name,
                     phone: supplier.phone ?? '',
+                    address: supplier.address ?? '',
                 });
             } else {
                 reset();
@@ -61,7 +63,9 @@ export function SupplierModal({
                     reset();
                 },
                 onError: () => {
-                    toast.error('Gagal memperbarui data supplier. Periksa input Anda.');
+                    toast.error(
+                        'Gagal memperbarui data supplier. Periksa input Anda.',
+                    );
                 },
             });
         } else {
@@ -73,7 +77,9 @@ export function SupplierModal({
                     reset();
                 },
                 onError: () => {
-                    toast.error('Gagal menambahkan supplier baru. Periksa input Anda.');
+                    toast.error(
+                        'Gagal menambahkan supplier baru. Periksa input Anda.',
+                    );
                 },
             });
         }
@@ -84,70 +90,103 @@ export function SupplierModal({
             <DialogContent className="sm:max-w-[480px]">
                 <form onSubmit={handleSubmit} className="space-y-4">
                     <DialogHeader>
-                        <DialogTitle className="text-lg font-semibold text-slate-900 dark:text-white">
-                            {isEdit ? 'Edit Data Supplier' : 'Tambah Supplier Baru'}
-                        </DialogTitle>
-                        <DialogDescription className="text-sm text-slate-500 dark:text-neutral-400">
+                        <DialogTitle className="text-lg font-semibold text-slate-900">
                             {isEdit
-                                ? 'Perbarui informasi identitas atau kontak rekanan distributor/PBF.'
+                                ? 'Edit Data Supplier'
+                                : 'Tambah Supplier Baru'}
+                        </DialogTitle>
+                        <DialogDescription className="text-sm text-slate-600">
+                            {isEdit
+                                ? 'Perbarui informasi identitas, kontak, atau alamat rekanan distributor/PBF.'
                                 : 'Masukkan data rekanan distributor atau Pedagang Besar Farmasi (PBF) baru.'}
                         </DialogDescription>
                     </DialogHeader>
 
                     <div className="space-y-3.5 py-1">
                         <div className="space-y-1.5">
-                            <Label htmlFor="name" className="text-xs font-semibold text-slate-700 dark:text-neutral-300">
-                                Nama Supplier / Perusahaan PBF <span className="text-red-500">*</span>
+                            <Label
+                                htmlFor="supplier_name"
+                                className="text-xs font-semibold text-slate-800"
+                            >
+                                Nama Supplier / Perusahaan PBF{' '}
+                                <span className="text-red-600">*</span>
                             </Label>
                             <Input
-                                id="name"
+                                id="supplier_name"
                                 type="text"
                                 placeholder="Contoh: PT Kimia Farma Trading"
                                 value={data.name}
                                 onChange={(e) => setData('name', e.target.value)}
                                 autoFocus
                                 disabled={processing}
-                                className="h-10"
+                                className="h-10 text-xs"
                             />
                             <InputError message={errors.name} />
                         </div>
 
                         <div className="space-y-1.5">
-                            <Label htmlFor="phone" className="text-xs font-semibold text-slate-700 dark:text-neutral-300">
+                            <Label
+                                htmlFor="supplier_phone"
+                                className="text-xs font-semibold text-slate-800"
+                            >
                                 Nomor Telepon / WhatsApp
                             </Label>
                             <Input
-                                id="phone"
+                                id="supplier_phone"
                                 type="text"
                                 placeholder="Contoh: 0812-3456-7890 / 021-3847755"
                                 value={data.phone}
                                 onChange={(e) => setData('phone', e.target.value)}
                                 disabled={processing}
-                                className="h-10"
+                                className="h-10 text-xs"
                             />
                             <InputError message={errors.phone} />
-                            <p className="text-[11px] text-slate-400 dark:text-neutral-500">
+                            <p className="text-xs text-slate-600">
                                 Format nomor telepon yang valid akan mempermudah komunikasi WhatsApp langsung.
                             </p>
                         </div>
+
+                        <div className="space-y-1.5">
+                            <Label
+                                htmlFor="supplier_address"
+                                className="text-xs font-semibold text-slate-800"
+                            >
+                                Alamat Distributor / PBF
+                            </Label>
+                            <textarea
+                                id="supplier_address"
+                                rows={3}
+                                placeholder="Contoh: Jl. Veteran No. 12, Jakarta Pusat"
+                                value={data.address}
+                                onChange={(e) =>
+                                    setData('address', e.target.value)
+                                }
+                                disabled={processing}
+                                className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 placeholder:text-slate-500 focus:border-teal-700 focus:outline-none focus:ring-2 focus:ring-teal-700/25 disabled:opacity-50"
+                            />
+                            <InputError message={errors.address} />
+                        </div>
                     </div>
 
-                    <DialogFooter className="gap-2 sm:gap-0 pt-2">
+                    <DialogFooter className="gap-2.5 border-t border-slate-200 pt-4">
                         <Button
                             type="button"
                             variant="outline"
                             onClick={() => onOpenChange(false)}
                             disabled={processing}
+                            className="h-10"
                         >
                             Batal
                         </Button>
                         <Button
                             type="submit"
                             disabled={processing}
-                            className="bg-primary hover:bg-primary/90 text-white gap-2 font-medium"
+                            className="h-10 gap-2 bg-teal-700 font-semibold text-white hover:bg-teal-800"
                         >
                             {processing && <Spinner className="size-4" />}
-                            {isEdit ? 'Simpan Perubahan' : 'Tambah Supplier'}
+                            <span>
+                                {isEdit ? 'Simpan Perubahan' : 'Tambah Supplier'}
+                            </span>
                         </Button>
                     </DialogFooter>
                 </form>

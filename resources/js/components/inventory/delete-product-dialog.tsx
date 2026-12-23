@@ -56,15 +56,15 @@ export function DeleteProductDialog({
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent className="sm:max-w-[440px]">
                 <DialogHeader className="gap-2">
-                    <div className="flex size-11 items-center justify-center rounded-full bg-red-100 text-red-600 dark:bg-red-950/50 dark:text-red-400">
-                        <AlertTriangle className="size-5" />
+                    <div className="flex size-11 items-center justify-center rounded-full bg-red-100 text-red-700">
+                        <AlertTriangle className="size-5" aria-hidden="true" />
                     </div>
-                    <DialogTitle className="text-lg font-semibold text-slate-900 dark:text-white">
+                    <DialogTitle className="text-lg font-semibold text-slate-900">
                         Hapus Master Produk
                     </DialogTitle>
-                    <DialogDescription className="text-sm text-slate-500 dark:text-neutral-400">
+                    <DialogDescription className="text-sm text-slate-600">
                         Apakah Anda yakin ingin menghapus produk obat{' '}
-                        <strong className="text-slate-900 dark:text-white font-medium">
+                        <strong className="font-semibold text-slate-900">
                             {product.name}
                         </strong>
                         ?
@@ -72,24 +72,32 @@ export function DeleteProductDialog({
                 </DialogHeader>
 
                 {hasStock ? (
-                    <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-300">
-                        <p className="font-semibold">⚠️ Peringatan Stok Aktif:</p>
+                    <div className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900">
+                        <p className="flex items-center gap-1.5 font-semibold">
+                            <AlertTriangle className="size-4 shrink-0" aria-hidden="true" />
+                            <span>Peringatan Stok Aktif</span>
+                        </p>
                         <p className="mt-1">
-                            Produk ini masih memiliki <strong>{product.total_stock} {product.base_unit_name}</strong> stok fisik di rak. Anda tidak dapat menghapus obat yang masih memiliki stok aktif.
+                            Produk ini masih memiliki{' '}
+                            <strong>
+                                {product.total_stock} {product.base_unit_name}
+                            </strong>{' '}
+                            stok fisik di rak. Anda tidak dapat menghapus obat yang masih memiliki stok aktif.
                         </p>
                     </div>
                 ) : (
-                    <p className="text-xs text-slate-500 dark:text-neutral-400">
+                    <p className="text-xs text-slate-600">
                         Tindakan ini akan menghapus master obat dan seluruh satuan jual bertingkatnya secara permanen.
                     </p>
                 )}
 
-                <DialogFooter className="gap-2 sm:gap-0 pt-2">
+                <DialogFooter className="gap-2 pt-2 sm:gap-0">
                     <Button
                         type="button"
                         variant="outline"
                         onClick={() => onOpenChange(false)}
                         disabled={isDeleting}
+                        className="h-11 sm:h-9"
                     >
                         Batal
                     </Button>
@@ -98,10 +106,10 @@ export function DeleteProductDialog({
                         variant="destructive"
                         onClick={handleDelete}
                         disabled={isDeleting || hasStock}
-                        className="gap-2"
+                        className="h-11 gap-2 sm:h-9"
                     >
                         {isDeleting && <Spinner className="size-4" />}
-                        Hapus Produk
+                        <span>Hapus Produk</span>
                     </Button>
                 </DialogFooter>
             </DialogContent>

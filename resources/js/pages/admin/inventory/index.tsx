@@ -10,18 +10,17 @@ import {
     ShieldAlert,
     X,
 } from 'lucide-react';
-import { SummaryCard } from '@/components/summary-card';
 import { AdjustStockModal } from '@/components/inventory/adjust-stock-modal';
 import { DeleteProductDialog } from '@/components/inventory/delete-product-dialog';
 import { InventoryMutationsTable } from '@/components/inventory/inventory-mutations-table';
 import { ProductModal } from '@/components/inventory/product-modal';
 import { ProductTable } from '@/components/inventory/product-table';
+import { SummaryCard } from '@/components/summary-card';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { SearchableSelect } from '@/components/ui/searchable-select';
 import { useInventoryFilters } from '@/hooks/use-inventory-filters';
-import { formatCurrency } from '@/lib/utils';
+import { cn, formatCurrency } from '@/lib/utils';
 import type {
     InventorySummary,
     PaginatedData,
@@ -44,6 +43,19 @@ interface InventoryIndexProps {
     };
 }
 
+const STATUS_OPTIONS = [
+    { label: 'Semua Status Stok', value: 'all' },
+    { label: 'Tersedia (> 10)', value: 'in_stock' },
+    { label: 'Stok Menipis (<= 10)', value: 'low_stock' },
+    { label: 'Stok Habis (0)', value: 'out_of_stock' },
+];
+
+const MUTATION_TYPE_OPTIONS = [
+    { label: 'Semua Jenis Mutasi', value: 'all' },
+    { label: 'Inbound (Barang Masuk)', value: 'inbound' },
+    { label: 'Outbound (Penjualan Kasir)', value: 'outbound' },
+];
+
 export default function InventoryIndex({
     products,
     mutations,
@@ -51,6 +63,7 @@ export default function InventoryIndex({
     suppliers,
     filters,
 }: InventoryIndexProps) {
+    const searchInputRef = React.useRef<HTMLInputElement>(null);
     const {
         activeTab,
         setActiveTab,
@@ -86,58 +99,72 @@ export default function InventoryIndex({
         initialMutationSearch: filters.mutation_search || '',
     });
 
-    const statusOptions = [
-        { label: 'Semua Status Stok', value: 'all' },
-        { label: 'Tersedia (> 10)', value: 'in_stock' },
-        { label: 'Stok Menipis (<= 10)', value: 'low_stock' },
-        { label: 'Stok Habis (0)', value: 'out_of_stock' },
-    ];
+    React.useEffect(() => {
+        const handleSlashShortcut = (e: KeyboardEvent) => {
+            if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey) return;
+            const target = e.target as HTMLElement | null;
+            if (
+                target &&
+                (target.tagName === 'INPUT' ||
+                    target.tagName === 'TEXTAREA' ||
+                    target.isContentEditable)
+            ) {
+                return;
+            }
+            if (document.querySelector('[role="dialog"]')) return;
+            e.preventDefault();
+            searchInputRef.current?.focus();
+        };
 
-    const mutationTypeOptions = [
-        { label: 'Semua Jenis Mutasi', value: 'all' },
-        { label: 'Inbound (Barang Masuk)', value: 'inbound' },
-        { label: 'Outbound (Penjualan Kasir)', value: 'outbound' },
-    ];
+        window.addEventListener('keydown', handleSlashShortcut);
+        return () => window.removeEventListener('keydown', handleSlashShortcut);
+    }, []);
+
+    const firstProduct = products.data[0] ?? null;
 
     return (
         <>
             <Head title="Manajemen Inventori & Stok Obat - POS Apotek" />
 
             <div className="space-y-6">
-                {/* Header Title Bar */}
-                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                <header className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                     <div>
-                        <h1 className="text-xl font-bold tracking-tight text-slate-900 dark:text-white flex items-center gap-2">
-                            <Boxes className="size-6 text-primary" />
-                            Katalog Obat & Inventori Stok
+                        <h1 className="flex items-center gap-2 text-xl font-bold tracking-tight text-slate-900">
+                            <Boxes className="size-6 text-teal-700" aria-hidden="true" />
+                            <span>Katalog Obat &amp; Inventori Stok</span>
                         </h1>
-                        <p className="text-xs text-slate-500 dark:text-neutral-400 mt-1">
+                        <p className="mt-1 text-xs text-slate-600">
                             Kelola master data obat, multi-satuan harga jual, pencatatan inbound supplier, dan mutasi stok apotek.
                         </p>
                     </div>
 
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                         <Button
-                            onClick={() => openAdjustModal(products.data[0] || null)}
+                            type="button"
                             variant="outline"
-                            className="border-teal-300 text-teal-800 hover:bg-teal-50 dark:border-teal-800 dark:text-teal-300 dark:hover:bg-neutral-800 font-semibold text-xs gap-1.5 cursor-pointer shadow-xs"
+                            disabled={!firstProduct}
+                            onClick={() => openAdjustModal(firstProduct)}
+                            className="h-11 gap-1.5 border-teal-300 text-xs font-semibold text-teal-800 hover:bg-teal-50 focus-visible:ring-2 focus-visible:ring-teal-700 sm:h-9"
                         >
-                            <PackagePlus className="size-4 text-primary" />
-                            Inbound Masuk (Terima Batch)
+                            <PackagePlus className="size-4 text-teal-700" aria-hidden="true" />
+                            <span>Inbound Masuk</span>
                         </Button>
 
                         <Button
+                            type="button"
                             onClick={openCreateModal}
-                            className="bg-primary hover:bg-primary/90 text-white font-semibold text-xs gap-1.5 cursor-pointer shadow-xs"
+                            className="h-11 gap-1.5 bg-teal-700 text-xs font-semibold text-white hover:bg-teal-800 focus-visible:ring-2 focus-visible:ring-teal-700 sm:h-9"
                         >
-                            <Plus className="size-4" />
-                            Tambah Master Obat
+                            <Plus className="size-4" aria-hidden="true" />
+                            <span>Tambah Master Obat</span>
                         </Button>
                     </div>
-                </div>
+                </header>
 
-                {/* 4 Summary KPI Cards */}
-                <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
+                <section
+                    aria-label="Ringkasan inventori"
+                    className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4"
+                >
                     <SummaryCard
                         title="Total Produk Terdaftar"
                         value={`${summary.total_products} Obat`}
@@ -145,7 +172,6 @@ export default function InventoryIndex({
                         icon={Boxes}
                         variant="primary"
                     />
-
                     <SummaryCard
                         title="Total Nilai Aset Stok"
                         value={formatCurrency(summary.total_inventory_value)}
@@ -153,7 +179,6 @@ export default function InventoryIndex({
                         icon={Database}
                         variant="secondary"
                     />
-
                     <SummaryCard
                         title="Obat Stok Menipis"
                         value={`${summary.low_stock_count} Obat`}
@@ -161,7 +186,6 @@ export default function InventoryIndex({
                         icon={AlertCircle}
                         variant="amber"
                     />
-
                     <SummaryCard
                         title="Batch Mendekati Expired"
                         value={`${summary.expiring_batches_count} Batch`}
@@ -169,84 +193,96 @@ export default function InventoryIndex({
                         icon={ShieldAlert}
                         variant="amber"
                     />
-                </div>
+                </section>
 
-                {/* Tabs Navigation */}
-                <div className="flex border-b border-slate-200 dark:border-neutral-800 gap-6 text-sm font-semibold">
+                <div
+                    role="tablist"
+                    aria-label="Bagian inventori"
+                    className="flex gap-6 border-b border-slate-200 text-sm font-semibold"
+                >
                     <button
                         type="button"
+                        role="tab"
+                        aria-selected={activeTab === 'products'}
                         onClick={() => setActiveTab('products')}
-                        className={`pb-3 border-b-2 transition-all flex items-center gap-2 cursor-pointer ${
+                        className={cn(
+                            'flex min-h-11 items-center gap-2 border-b-2 pb-2.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700',
                             activeTab === 'products'
-                                ? 'border-primary text-primary'
-                                : 'border-transparent text-slate-500 hover:text-slate-800 dark:text-neutral-400 dark:hover:text-white'
-                        }`}
+                                ? 'border-teal-700 text-teal-700'
+                                : 'border-transparent text-slate-600 hover:text-slate-900',
+                        )}
                     >
-                        <Boxes className="size-4" />
+                        <Boxes className="size-4" aria-hidden="true" />
                         <span>Katalog Obat ({products.total})</span>
                     </button>
 
                     <button
                         type="button"
+                        role="tab"
+                        aria-selected={activeTab === 'mutations'}
                         onClick={() => setActiveTab('mutations')}
-                        className={`pb-3 border-b-2 transition-all flex items-center gap-2 cursor-pointer ${
+                        className={cn(
+                            'flex min-h-11 items-center gap-2 border-b-2 pb-2.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700',
                             activeTab === 'mutations'
-                                ? 'border-primary text-primary'
-                                : 'border-transparent text-slate-500 hover:text-slate-800 dark:text-neutral-400 dark:hover:text-white'
-                        }`}
+                                ? 'border-teal-700 text-teal-700'
+                                : 'border-transparent text-slate-600 hover:text-slate-900',
+                        )}
                     >
-                        <Database className="size-4" />
+                        <Database className="size-4" aria-hidden="true" />
                         <span>Riwayat Mutasi Stok ({mutations.total})</span>
                     </button>
                 </div>
 
-                {/* TAB 1: PRODUCT CATALOG */}
                 {activeTab === 'products' && (
                     <div className="space-y-4">
-                        {/* Search & Filter Bar */}
-                        <Card className="border-slate-200/80 dark:border-neutral-800 shadow-xs bg-white dark:bg-neutral-900">
-                            <CardContent className="p-3.5 flex flex-col sm:flex-row gap-3 items-center justify-between">
-                                <form onSubmit={handleProductSearch} className="flex-1 flex items-center gap-2 w-full">
-                                    <div className="relative flex-1">
-                                        <Search className="absolute left-3 top-2.5 size-4 text-slate-400" />
-                                        <Input
-                                            value={search}
-                                            onChange={(e) => setSearch(e.target.value)}
-                                            placeholder="Cari nama obat, kode barcode, atau satuan..."
-                                            className="pl-9 pr-8 text-xs h-9 bg-slate-50/50 dark:bg-neutral-800 border-slate-200 dark:border-neutral-700"
-                                        />
-                                        {search && (
-                                            <button
-                                                type="button"
-                                                onClick={handleClearProductSearch}
-                                                className="absolute right-2.5 top-2.5 text-slate-400 hover:text-slate-600 dark:hover:text-neutral-200"
-                                            >
-                                                <X className="size-4" />
-                                            </button>
-                                        )}
-                                    </div>
-                                    <Button
-                                        type="submit"
-                                        variant="secondary"
-                                        className="h-9 px-4 text-xs font-semibold shrink-0 cursor-pointer bg-slate-100 hover:bg-slate-200 dark:bg-neutral-800 dark:hover:bg-neutral-700"
-                                    >
-                                        Cari
-                                    </Button>
-                                </form>
-
-                                <div className="w-full sm:w-[220px]">
-                                    <SearchableSelect
-                                        options={statusOptions}
-                                        value={statusFilter}
-                                        onChange={handleStatusChange}
-                                        placeholder="Pilih Status Stok"
-                                        className="h-9 text-xs"
+                        <div className="flex flex-col items-stretch justify-between gap-3 rounded-xl border border-slate-200 bg-white p-3.5 sm:flex-row sm:items-center">
+                            <form
+                                onSubmit={handleProductSearch}
+                                className="flex flex-1 items-center gap-2"
+                            >
+                                <div className="relative flex-1">
+                                    <Search
+                                        aria-hidden="true"
+                                        className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-slate-500"
                                     />
+                                    <Input
+                                        ref={searchInputRef}
+                                        value={search}
+                                        onChange={(e) => setSearch(e.target.value)}
+                                        placeholder="Cari nama obat, barcode, atau satuan (tekan /)"
+                                        className="h-11 border-slate-300 bg-slate-50/70 pl-10 pr-10 text-xs text-slate-900 placeholder:text-slate-500 focus-visible:border-teal-700 focus-visible:bg-white focus-visible:ring-2 focus-visible:ring-teal-700/25 sm:h-9"
+                                    />
+                                    {search && (
+                                        <button
+                                            type="button"
+                                            onClick={handleClearProductSearch}
+                                            aria-label="Hapus pencarian obat"
+                                            className="absolute top-1/2 right-1 inline-flex size-9 -translate-y-1/2 items-center justify-center rounded-md text-slate-600 hover:bg-slate-200/80 hover:text-slate-900 focus-visible:ring-2 focus-visible:ring-teal-700"
+                                        >
+                                            <X className="size-4" aria-hidden="true" />
+                                        </button>
+                                    )}
                                 </div>
-                            </CardContent>
-                        </Card>
+                                <Button
+                                    type="submit"
+                                    variant="secondary"
+                                    className="h-11 shrink-0 border border-slate-300 bg-slate-100 px-4 text-xs font-semibold text-slate-800 hover:bg-slate-200 sm:h-9"
+                                >
+                                    Cari
+                                </Button>
+                            </form>
 
-                        {/* Modular Product Table */}
+                            <div className="w-full sm:w-[220px]">
+                                <SearchableSelect
+                                    options={STATUS_OPTIONS}
+                                    value={statusFilter}
+                                    onChange={handleStatusChange}
+                                    placeholder="Pilih Status Stok"
+                                    className="h-11 text-xs sm:h-9"
+                                />
+                            </div>
+                        </div>
+
                         <ProductTable
                             products={products}
                             onEdit={openEditModal}
@@ -256,50 +292,51 @@ export default function InventoryIndex({
                     </div>
                 )}
 
-                {/* TAB 2: STOCK MUTATIONS */}
                 {activeTab === 'mutations' && (
                     <div className="space-y-4">
-                        {/* Search & Filter Bar */}
-                        <Card className="border-slate-200/80 dark:border-neutral-800 shadow-xs bg-white dark:bg-neutral-900">
-                            <CardContent className="p-3.5 flex flex-col sm:flex-row gap-3 items-center justify-between">
-                                <form onSubmit={handleMutationSearchSubmit} className="flex-1 flex items-center gap-2 w-full">
-                                    <div className="relative flex-1">
-                                        <Search className="absolute left-3 top-2.5 size-4 text-slate-400" />
-                                        <Input
-                                            value={mutationSearch}
-                                            onChange={(e) => setMutationSearch(e.target.value)}
-                                            placeholder="Cari obat, no. batch, no. invoice atau nama supplier..."
-                                            className="pl-9 pr-8 text-xs h-9 bg-slate-50/50 dark:bg-neutral-800 border-slate-200 dark:border-neutral-700"
-                                        />
-                                    </div>
-                                    <Button
-                                        type="submit"
-                                        variant="secondary"
-                                        className="h-9 px-4 text-xs font-semibold shrink-0 cursor-pointer bg-slate-100 hover:bg-slate-200 dark:bg-neutral-800 dark:hover:bg-neutral-700"
-                                    >
-                                        Cari
-                                    </Button>
-                                </form>
-
-                                <div className="w-full sm:w-[240px]">
-                                    <SearchableSelect
-                                        options={mutationTypeOptions}
-                                        value={mutationType}
-                                        onChange={handleMutationTypeChange}
-                                        placeholder="Pilih Jenis Mutasi"
-                                        className="h-9 text-xs"
+                        <div className="flex flex-col items-stretch justify-between gap-3 rounded-xl border border-slate-200 bg-white p-3.5 sm:flex-row sm:items-center">
+                            <form
+                                onSubmit={handleMutationSearchSubmit}
+                                className="flex flex-1 items-center gap-2"
+                            >
+                                <div className="relative flex-1">
+                                    <Search
+                                        aria-hidden="true"
+                                        className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-slate-500"
+                                    />
+                                    <Input
+                                        ref={searchInputRef}
+                                        value={mutationSearch}
+                                        onChange={(e) => setMutationSearch(e.target.value)}
+                                        placeholder="Cari obat, no. batch, no. invoice, atau supplier (tekan /)"
+                                        className="h-11 border-slate-300 bg-slate-50/70 pl-10 pr-4 text-xs text-slate-900 placeholder:text-slate-500 focus-visible:border-teal-700 focus-visible:bg-white focus-visible:ring-2 focus-visible:ring-teal-700/25 sm:h-9"
                                     />
                                 </div>
-                            </CardContent>
-                        </Card>
+                                <Button
+                                    type="submit"
+                                    variant="secondary"
+                                    className="h-11 shrink-0 border border-slate-300 bg-slate-100 px-4 text-xs font-semibold text-slate-800 hover:bg-slate-200 sm:h-9"
+                                >
+                                    Cari
+                                </Button>
+                            </form>
 
-                        {/* Modular Mutations Table */}
+                            <div className="w-full sm:w-[240px]">
+                                <SearchableSelect
+                                    options={MUTATION_TYPE_OPTIONS}
+                                    value={mutationType}
+                                    onChange={handleMutationTypeChange}
+                                    placeholder="Pilih Jenis Mutasi"
+                                    className="h-11 text-xs sm:h-9"
+                                />
+                            </div>
+                        </div>
+
                         <InventoryMutationsTable mutations={mutations} />
                     </div>
                 )}
             </div>
 
-            {/* Create / Edit Master Product Modal */}
             <ProductModal
                 open={productModalOpen}
                 onOpenChange={setProductModalOpen}
@@ -307,7 +344,6 @@ export default function InventoryIndex({
                 suppliers={suppliers}
             />
 
-            {/* Inbound Stock Adjustment Modal */}
             <AdjustStockModal
                 open={adjustModalOpen}
                 onOpenChange={setAdjustModalOpen}
@@ -315,7 +351,6 @@ export default function InventoryIndex({
                 suppliers={suppliers}
             />
 
-            {/* Delete Product Dialog */}
             <DeleteProductDialog
                 open={deleteDialogOpen}
                 onOpenChange={setDeleteDialogOpen}

@@ -1,4 +1,3 @@
-import * as React from 'react';
 import { Link } from '@inertiajs/react';
 import {
     AlertTriangle,
@@ -15,59 +14,67 @@ interface DashboardInventoryAlertsProps {
     alerts: InventoryAlertItem[];
 }
 
-export function DashboardInventoryAlerts({ alerts }: DashboardInventoryAlertsProps) {
+export function DashboardInventoryAlerts({
+    alerts,
+}: DashboardInventoryAlertsProps) {
     return (
-        <Card className="border-slate-200/80 dark:border-neutral-800 shadow-sm bg-white dark:bg-neutral-900">
-            <CardHeader className="flex flex-row items-center justify-between border-b border-slate-100 dark:border-neutral-800 pb-3">
+        <Card className="border-slate-200 bg-white shadow-xs">
+            <CardHeader className="flex flex-row items-center justify-between border-b border-slate-100 pb-3">
                 <div className="space-y-0.5">
-                    <CardTitle className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                        <AlertTriangle className="size-4 text-amber-500" />
-                        Peringatan Stok & Kedaluwarsa
+                    <CardTitle className="flex items-center gap-2 text-sm font-bold text-slate-900">
+                        <AlertTriangle
+                            className="size-4 text-amber-600"
+                            aria-hidden="true"
+                        />
+                        <span>Peringatan Stok &amp; Kedaluwarsa</span>
                     </CardTitle>
-                    <p className="text-xs text-slate-500 dark:text-neutral-400">
-                        Batch mendekati masa kedaluwarsa & stok obat menipis.
+                    <p className="text-xs text-slate-600">
+                        Batch mendekati masa kedaluwarsa &amp; stok obat menipis.
                     </p>
                 </div>
 
                 <Link
                     href="/admin/inventory"
-                    className="text-xs font-semibold text-primary hover:underline flex items-center gap-1"
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-teal-700 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700"
                 >
                     <span>Kelola Stok</span>
-                    <ArrowRight className="size-3" />
+                    <ArrowRight className="size-3" aria-hidden="true" />
                 </Link>
             </CardHeader>
 
-            <CardContent className="p-3.5 space-y-2.5">
+            <CardContent className="space-y-2.5 p-3.5">
                 {alerts.length > 0 ? (
                     alerts.map((alert, idx) => (
                         <div
                             key={idx}
-                            className={`flex items-start justify-between gap-2 p-2.5 rounded-xl border transition-all ${
+                            className={`flex items-start justify-between gap-2 rounded-xl border p-2.5 ${
                                 alert.severity === 'critical'
-                                    ? 'border-red-200 bg-red-50/60 dark:border-red-900/50 dark:bg-red-950/20'
-                                    : 'border-amber-200 bg-amber-50/50 dark:border-amber-900/50 dark:bg-amber-950/20'
+                                    ? 'border-red-200 bg-red-50/70'
+                                    : 'border-amber-200 bg-amber-50/60'
                             }`}
                         >
-                            <div className="flex items-start gap-2.5 min-w-0">
+                            <div className="flex min-w-0 items-start gap-2.5">
                                 <div
                                     className={`flex size-7 shrink-0 items-center justify-center rounded-lg ${
                                         alert.severity === 'critical'
-                                            ? 'bg-red-100 text-red-600 dark:bg-red-900/50'
-                                            : 'bg-amber-100 text-amber-700 dark:bg-amber-900/50'
+                                            ? 'bg-red-100 text-red-700'
+                                            : 'bg-amber-100 text-amber-800'
                                     }`}
                                 >
                                     {alert.type === 'expiring' ? (
-                                        <Clock className="size-3.5" />
+                                        <Clock className="size-3.5" aria-hidden="true" />
                                     ) : (
-                                        <PackageX className="size-3.5" />
+                                        <PackageX
+                                            className="size-3.5"
+                                            aria-hidden="true"
+                                        />
                                     )}
                                 </div>
                                 <div className="min-w-0">
-                                    <p className="text-xs font-bold text-slate-900 dark:text-white truncate">
+                                    <p className="truncate text-xs font-bold text-slate-900">
                                         {alert.title}
                                     </p>
-                                    <p className="text-[11px] text-slate-500 dark:text-neutral-400 truncate">
+                                    <p className="truncate text-xs text-slate-600">
                                         {alert.subtitle}
                                     </p>
                                 </div>
@@ -76,8 +83,8 @@ export function DashboardInventoryAlerts({ alerts }: DashboardInventoryAlertsPro
                             <Badge
                                 className={`shrink-0 text-[10px] font-bold ${
                                     alert.severity === 'critical'
-                                        ? 'bg-red-600 text-white hover:bg-red-700'
-                                        : 'bg-amber-500 text-white hover:bg-amber-600'
+                                        ? 'bg-red-700 text-white'
+                                        : 'border border-amber-300 bg-amber-100 text-amber-900'
                                 }`}
                             >
                                 {alert.badge_text}
@@ -85,12 +92,15 @@ export function DashboardInventoryAlerts({ alerts }: DashboardInventoryAlertsPro
                         </div>
                     ))
                 ) : (
-                    <div className="flex flex-col items-center justify-center p-6 text-center text-slate-400 dark:text-neutral-500">
-                        <CheckCircle2 className="size-8 text-emerald-500 stroke-[1.5] mb-1.5" />
-                        <p className="text-xs font-semibold text-slate-700 dark:text-neutral-300">
-                            Stok & Batch Obat Aman
+                    <div className="flex flex-col items-center justify-center p-6 text-center">
+                        <CheckCircle2
+                            className="mb-1.5 size-8 stroke-[1.5] text-emerald-700"
+                            aria-hidden="true"
+                        />
+                        <p className="text-xs font-semibold text-slate-900">
+                            Stok &amp; Batch Obat Aman
                         </p>
-                        <p className="text-[11px] text-slate-400">
+                        <p className="text-xs text-slate-600">
                             Tidak ada batch kedaluwarsa dalam 30 hari ke depan.
                         </p>
                     </div>

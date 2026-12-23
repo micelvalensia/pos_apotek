@@ -29,6 +29,7 @@ class StoreProductRequest extends FormRequest
             'name' => ['required', 'string', 'max:255'],
             'barcode' => ['nullable', 'string', 'max:100', 'unique:products,barcode'],
             'base_unit_name' => ['required', 'string', 'max:50'],
+            'image' => ['nullable', 'image', 'mimes:jpeg,jpg,png,webp', 'max:2048'],
 
             // Selling units
             'units' => ['nullable', 'array'],
@@ -52,6 +53,9 @@ class StoreProductRequest extends FormRequest
             'name.required' => 'Nama produk/obat wajib diisi.',
             'barcode.unique' => 'Kode barcode sudah digunakan oleh produk lain.',
             'base_unit_name.required' => 'Satuan dasar (Base Unit) wajib diisi.',
+            'image.image' => 'File produk harus berupa gambar.',
+            'image.mimes' => 'Format gambar harus JPG, PNG, atau WEBP.',
+            'image.max' => 'Ukuran gambar maksimal 2 MB.',
             'initial_batch.supplier_id.required_with' => 'Supplier asal wajib dipilih untuk pencatatan batch stok masuk.',
             'initial_batch.supplier_id.exists' => 'Supplier yang dipilih tidak valid.',
             'initial_batch.expiry_date.required_with' => 'Tanggal kedaluwarsa (Expiry Date) wajib diisi.',

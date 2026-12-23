@@ -2,7 +2,6 @@ import * as React from 'react';
 import { Head, Link } from '@inertiajs/react';
 import {
     ArrowLeft,
-    Calendar,
     Coins,
     Edit2,
     Layers,
@@ -15,7 +14,6 @@ import { SummaryCard } from '@/components/summary-card';
 import { SupplierBatchTable } from '@/components/suppliers/supplier-batch-table';
 import { SupplierModal } from '@/components/suppliers/supplier-modal';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
 import { formatCurrency, formatDate } from '@/lib/utils';
 import type {
     PaginatedData,
@@ -30,22 +28,21 @@ interface SupplierShowProps {
     batches: PaginatedData<SupplierBatch>;
 }
 
+function formatWhatsAppUrl(phone?: string | null) {
+    if (!phone) return null;
+    const cleaned = phone.replace(/\D/g, '');
+    const formatted = cleaned.startsWith('0')
+        ? `62${cleaned.substring(1)}`
+        : cleaned;
+    return `https://wa.me/${formatted}`;
+}
+
 export default function SupplierShow({
     supplier,
     metrics,
     batches,
 }: SupplierShowProps) {
     const [editModalOpen, setEditModalOpen] = React.useState(false);
-
-    const formatWhatsAppUrl = (phone?: string | null) => {
-        if (!phone) return null;
-        const cleaned = phone.replace(/\D/g, '');
-        const formatted = cleaned.startsWith('0')
-            ? `62${cleaned.substring(1)}`
-            : cleaned;
-        return `https://wa.me/${formatted}`;
-    };
-
     const waUrl = formatWhatsAppUrl(supplier.phone);
 
     return (
@@ -53,101 +50,103 @@ export default function SupplierShow({
             <Head title={`Detail Supplier: ${supplier.name} - POS Apotek`} />
 
             <div className="space-y-6">
-                {/* Back Button & Header */}
-                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                <header className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                     <div className="flex items-center gap-3">
                         <Link
                             href="/admin/suppliers"
-                            className="flex size-9 items-center justify-center rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-300 dark:hover:bg-neutral-800 shadow-xs transition-colors"
+                            aria-label="Kembali ke daftar supplier"
                             title="Kembali ke Daftar Supplier"
+                            className="inline-flex size-11 shrink-0 items-center justify-center rounded-xl border border-slate-300 bg-white text-slate-700 transition-colors hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700 sm:size-9"
                         >
-                            <ArrowLeft className="size-4" />
+                            <ArrowLeft className="size-4" aria-hidden="true" />
                         </Link>
                         <div>
-                            <div className="flex items-center gap-2">
-                                <h1 className="text-xl font-bold tracking-tight text-slate-900 dark:text-white">
+                            <div className="flex flex-wrap items-center gap-2">
+                                <h1 className="text-xl font-bold tracking-tight text-slate-900">
                                     {supplier.name}
                                 </h1>
-                                <span className="text-xs font-mono bg-teal-50 dark:bg-teal-950/50 text-primary border border-teal-200 dark:border-teal-800 px-2 py-0.5 rounded-md font-semibold">
+                                <span className="rounded-md border border-teal-200 bg-teal-50 px-2 py-0.5 font-mono text-xs font-semibold text-teal-800">
                                     SUP-{supplier.id.toString().padStart(4, '0')}
                                 </span>
                             </div>
-                            <p className="text-xs text-slate-500 dark:text-neutral-400 mt-0.5">
+                            <p className="mt-0.5 text-xs text-slate-600">
                                 Riwayat transaksi pasokan obat dan informasi kontak rekanan distributor.
                             </p>
                         </div>
                     </div>
 
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                         {waUrl && (
                             <a
                                 href={waUrl}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs shadow-xs transition-colors cursor-pointer"
+                                className="inline-flex h-11 items-center gap-1.5 rounded-lg bg-emerald-700 px-3 text-xs font-semibold text-white transition-colors hover:bg-emerald-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-700 sm:h-9"
                             >
-                                <MessageCircle className="size-4" />
+                                <MessageCircle className="size-4" aria-hidden="true" />
                                 <span>Chat WhatsApp</span>
                             </a>
                         )}
 
                         <Button
+                            type="button"
                             variant="outline"
                             onClick={() => setEditModalOpen(true)}
-                            className="h-9 px-3 text-xs font-semibold gap-1.5 border-slate-200 text-slate-700 hover:bg-slate-50 dark:border-neutral-700 dark:text-neutral-200 cursor-pointer"
+                            className="h-11 gap-1.5 border-slate-300 px-3 text-xs font-semibold text-slate-800 hover:bg-slate-100 focus-visible:ring-2 focus-visible:ring-teal-700 sm:h-9"
                         >
-                            <Edit2 className="size-3.5" />
+                            <Edit2 className="size-3.5" aria-hidden="true" />
                             <span>Edit Profil</span>
                         </Button>
                     </div>
-                </div>
+                </header>
 
-                {/* Profile Card & 3 Summary Cards */}
-                <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-                    {/* Left: Supplier Info Card */}
-                    <div className="lg:col-span-4 flex">
-                        <Card className="border-slate-200/80 dark:border-neutral-800 shadow-xs w-full bg-white dark:bg-neutral-900 flex flex-col justify-between">
-                            <CardContent className="p-4 space-y-3.5">
-                                <div className="flex items-center gap-3 pb-3 border-b border-slate-100 dark:border-neutral-800">
-                                    <div className="flex size-11 items-center justify-center rounded-xl bg-teal-50 text-primary dark:bg-teal-950/50 dark:text-teal-400 border border-teal-100 dark:border-teal-900/50">
-                                        <Truck className="size-6" />
-                                    </div>
-                                    <div>
-                                        <h3 className="font-bold text-slate-900 dark:text-white text-sm">
-                                            {supplier.name}
-                                        </h3>
-                                        <span className="text-[11px] text-slate-400">
-                                            Terdaftar sejak: {formatDate(supplier.created_at)}
-                                        </span>
+                <section
+                    aria-label="Profil dan ringkasan supplier"
+                    className="grid grid-cols-1 items-stretch gap-6 lg:grid-cols-12"
+                >
+                    <div className="flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-4 lg:col-span-4">
+                        <div className="space-y-3.5">
+                            <div className="flex items-center gap-3 border-b border-slate-100 pb-3">
+                                <div className="flex size-11 shrink-0 items-center justify-center rounded-xl border border-teal-200 bg-teal-50 text-teal-700">
+                                    <Truck className="size-6" aria-hidden="true" />
+                                </div>
+                                <div>
+                                    <h2 className="text-sm font-bold text-slate-900">
+                                        {supplier.name}
+                                    </h2>
+                                    <span className="text-xs text-slate-600">
+                                        Terdaftar: {formatDate(supplier.created_at)}
+                                    </span>
+                                </div>
+                            </div>
+
+                            <div className="space-y-2.5 text-xs">
+                                <div>
+                                    <span className="block font-medium text-slate-600">
+                                        Nomor Telepon:
+                                    </span>
+                                    <div className="mt-0.5 flex items-center gap-1.5 font-mono font-semibold text-slate-900">
+                                        <Phone
+                                            className="size-3.5 text-slate-500"
+                                            aria-hidden="true"
+                                        />
+                                        <span>{supplier.phone || '—'}</span>
                                     </div>
                                 </div>
 
-                                <div className="space-y-2 text-xs">
-                                    <div>
-                                        <span className="text-[11px] text-slate-400 block font-medium">
-                                            Nomor Telepon:
-                                        </span>
-                                        <div className="flex items-center gap-1.5 mt-0.5 text-slate-800 dark:text-neutral-200 font-mono font-semibold">
-                                            <Phone className="size-3.5 text-slate-400" />
-                                            <span>{supplier.phone || '—'}</span>
-                                        </div>
-                                    </div>
-
-                                    <div>
-                                        <span className="text-[11px] text-slate-400 block font-medium">
-                                            Alamat Distributor / PBF:
-                                        </span>
-                                        <p className="text-slate-700 dark:text-neutral-300 mt-0.5 leading-relaxed">
-                                            {supplier.address || '—'}
-                                        </p>
-                                    </div>
+                                <div>
+                                    <span className="block font-medium text-slate-600">
+                                        Alamat Distributor / PBF:
+                                    </span>
+                                    <p className="mt-0.5 leading-relaxed text-slate-800">
+                                        {supplier.address || '—'}
+                                    </p>
                                 </div>
-                            </CardContent>
-                        </Card>
+                            </div>
+                        </div>
                     </div>
 
-                    {/* Right: 3 Summary Cards */}
-                    <div className="lg:col-span-8 grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+                    <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-3 lg:col-span-8">
                         <SummaryCard
                             title="Total Pasokan Batch"
                             value={`${metrics.total_batches_supplied} Batch`}
@@ -155,7 +154,6 @@ export default function SupplierShow({
                             icon={Layers}
                             variant="primary"
                         />
-
                         <SummaryCard
                             title="Total Unit Diterima"
                             value={`${metrics.total_base_units_supplied.toLocaleString('id-ID')} Unit`}
@@ -163,7 +161,6 @@ export default function SupplierShow({
                             icon={PackageCheck}
                             variant="secondary"
                         />
-
                         <SummaryCard
                             title="Estimasi Total Pengadaan"
                             value={formatCurrency(metrics.total_procurement_value)}
@@ -172,22 +169,18 @@ export default function SupplierShow({
                             variant="sky"
                         />
                     </div>
-                </div>
+                </section>
 
-                {/* Modular Batch Table Component */}
-                <div className="space-y-3">
-                    <div className="flex items-center justify-between">
-                        <h2 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                            <Layers className="size-4 text-primary" />
-                            Riwayat Pasokan Batch Obat dari Supplier Ini
-                        </h2>
-                    </div>
+                <section aria-label="Riwayat pasokan batch" className="space-y-3">
+                    <h2 className="flex items-center gap-2 text-sm font-bold text-slate-900">
+                        <Layers className="size-4 text-teal-700" aria-hidden="true" />
+                        <span>Riwayat Pasokan Batch Obat dari Supplier Ini</span>
+                    </h2>
 
                     <SupplierBatchTable batches={batches} />
-                </div>
+                </section>
             </div>
 
-            {/* Edit Modal */}
             <SupplierModal
                 open={editModalOpen}
                 onOpenChange={setEditModalOpen}

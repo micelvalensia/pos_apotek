@@ -1,11 +1,10 @@
-import * as React from 'react';
 import { Link } from '@inertiajs/react';
 import {
+    AlertTriangle,
     Barcode,
     Boxes,
     Edit2,
     Eye,
-    Layers,
     PackagePlus,
     Trash2,
 } from 'lucide-react';
@@ -20,7 +19,7 @@ import {
     TableHeader,
     TableRow,
 } from '@/components/ui/table';
-import { formatCurrency } from '@/lib/utils';
+import { cn, formatCurrency } from '@/lib/utils';
 import type { PaginatedData, Product } from '@/types';
 
 interface ProductTableProps {
@@ -30,85 +29,237 @@ interface ProductTableProps {
     onDelete: (product: Product) => void;
 }
 
+const LOW_STOCK_THRESHOLD = 10;
+
+function StockStatusBadge({ stock }: { stock?: number }) {
+    const qty = stock ?? 0;
+
+    if (qty <= 0) {
+        return (
+            <Badge
+                variant="destructive"
+                className="gap-1 font-mono text-xs font-bold tabular-nums"
+            >
+                <AlertTriangle className="size-3" aria-hidden="true" />
+                <span>Habis (0)</span>
+            </Badge>
+        );
+    }
+
+    if (qty <= LOW_STOCK_THRESHOLD) {
+        return (
+            <Badge
+                variant="secondary"
+                className="gap-1 border-amber-300 bg-amber-50 font-mono text-xs font-bold tabular-nums text-amber-900"
+            >
+                <AlertTriangle className="size-3" aria-hidden="true" />
+                <span>Menipis ({qty})</span>
+            </Badge>
+        );
+    }
+
+    return (
+        <Badge
+            variant="secondary"
+            className="border-emerald-300 bg-emerald-50 font-mono text-xs font-bold tabular-nums text-emerald-800"
+        >
+            Tersedia ({qty})
+        </Badge>
+    );
+}
+
 export function ProductTable({
     products,
     onEdit,
     onAdjustStock,
     onDelete,
 }: ProductTableProps) {
-    const getStockBadge = (stock?: number) => {
-        const qty = stock ?? 0;
-        if (qty <= 0) {
-            return (
-                <Badge variant="destructive" className="font-mono text-xs font-bold">
-                    Habis (0)
-                </Badge>
-            );
-        }
-        if (qty <= 10) {
-            return (
-                <Badge
-                    variant="secondary"
-                    className="bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/50 dark:text-amber-400 font-mono text-xs font-bold"
-                >
-                    Menipis ({qty})
-                </Badge>
-            );
-        }
-        return (
-            <Badge
-                variant="secondary"
-                className="bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-400 font-mono text-xs font-bold"
-            >
-                Tersedia ({qty})
-            </Badge>
-        );
-    };
-
     return (
         <div className="space-y-4">
-            <div className="overflow-x-auto rounded-xl border border-slate-200/80 bg-white dark:border-neutral-800 dark:bg-neutral-900 shadow-xs">
+            {/* Mobile Card List */}
+            <div className="space-y-3 md:hidden">
+                {products.data.length > 0 ? (
+                    products.data.map((product) => (
+                        <article
+                            key={product.id}
+                            className={cn(
+                                'space-y-3 rounded-xl border border-slate-200 bg-white p-4',
+                                (product.total_stock ?? 0) <= 0 &&
+                                    'border-l-4 border-l-red-600',
+                                (product.total_stock ?? 0) > 0 &&
+                                    (product.total_stock ?? 0) <= LOW_STOCK_THRESHOLD &&
+                                    'border-l-4 border-l-amber-600',
+                            )}
+                        >
+                            <div className="flex items-start justify-between gap-2">
+                                <div className="min-w-0 flex-1">
+                                    <Link
+                                        href={`/admin/inventory/${product.id}`}
+                                        className="text-sm font-bold text-slate-900 underline-offset-2 hover:text-teal-700 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700"
+                                    >
+                                        {product.name}
+                                    </Link>
+                                    <p className="mt-0.5 flex items-center gap-1 font-mono text-xs text-slate-600">
+                                        <Barcode className="size-3.5" aria-hidden="true" />
+                                        <span>{product.barcode || 'Non-Barcode'}</span>
+                                    </p>
+                                </div>
+                                <StockStatusBadge stock={product.total_stock} />
+                            </div>
+
+                            <div className="flex flex-wrap gap-1.5">
+                                {product.units && product.units.length > 0 ? (
+                                    product.units.map((unit) => (
+                                        <Badge
+                                            key={unit.id}
+                                            variant="outline"
+                                            className="border-slate-300 py-0.5 text-xs font-normal text-slate-800"
+                                        >
+                                            <span className="mr-1 font-semibold">
+                                                {unit.unit_name}:
+                                            </span>
+                                            <span className="font-mono font-bold tabular-nums text-teal-700">
+                                                {formatCurrency(unit.selling_price)}
+                                            </span>
+                                        </Badge>
+                                    ))
+                                ) : (
+                                    <span className="text-xs italic text-slate-600">
+                                        Satuan jual belum diatur
+                                    </span>
+                                )}
+                            </div>
+
+                            <div className="flex items-center justify-between border-t border-slate-100 pt-3">
+                                <div className="text-xs text-slate-600">
+                                    <span>Nilai HPP: </span>
+                                    <strong className="font-mono tabular-nums text-slate-900">
+                                        {formatCurrency(product.total_stock_value)}
+                                    </strong>
+                                </div>
+                                <div className="flex items-center gap-1.5">
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        size="icon"
+                                        onClick={() => onAdjustStock(product)}
+                                        aria-label={`Inbound stok ${product.name}`}
+                                        className="size-11 rounded-lg border-teal-300 text-teal-800 hover:bg-teal-50 focus-visible:ring-2 focus-visible:ring-teal-700"
+                                    >
+                                        <PackagePlus className="size-4" aria-hidden="true" />
+                                    </Button>
+                                    <Link
+                                        href={`/admin/inventory/${product.id}`}
+                                        aria-label={`Lihat detail ${product.name}`}
+                                        className="inline-flex size-11 items-center justify-center rounded-lg border border-slate-300 text-slate-700 transition-colors hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700"
+                                    >
+                                        <Eye className="size-4" aria-hidden="true" />
+                                    </Link>
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        size="icon"
+                                        onClick={() => onEdit(product)}
+                                        aria-label={`Edit ${product.name}`}
+                                        className="size-11 rounded-lg border-slate-300 text-slate-700 hover:border-teal-300 hover:bg-teal-50 hover:text-teal-800 focus-visible:ring-2 focus-visible:ring-teal-700"
+                                    >
+                                        <Edit2 className="size-4" aria-hidden="true" />
+                                    </Button>
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        size="icon"
+                                        onClick={() => onDelete(product)}
+                                        aria-label={`Hapus ${product.name}`}
+                                        className="size-11 rounded-lg border-slate-300 text-slate-700 hover:border-red-300 hover:bg-red-50 hover:text-red-700 focus-visible:ring-2 focus-visible:ring-red-700"
+                                    >
+                                        <Trash2 className="size-4" aria-hidden="true" />
+                                    </Button>
+                                </div>
+                            </div>
+                        </article>
+                    ))
+                ) : (
+                    <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-slate-300 bg-white px-6 py-12 text-center">
+                        <Boxes className="mb-2 size-9 text-slate-500" aria-hidden="true" />
+                        <p className="text-sm font-semibold text-slate-900">
+                            Tidak Ada Data Produk Obat
+                        </p>
+                        <p className="mt-1 text-xs text-slate-600">
+                            Belum ada produk terdaftar atau tidak sesuai dengan filter pencarian.
+                        </p>
+                    </div>
+                )}
+            </div>
+
+            {/* Desktop Table */}
+            <div className="hidden overflow-x-auto rounded-xl border border-slate-200 bg-white md:block">
                 <Table>
                     <TableHeader>
-                        <TableRow className="bg-slate-50/75 dark:bg-neutral-800/50">
-                            <TableHead className="w-[60px] text-center font-bold text-slate-700 dark:text-neutral-300">No</TableHead>
-                            <TableHead className="min-w-[220px] font-bold text-slate-700 dark:text-neutral-300">Nama Obat & Barcode</TableHead>
-                            <TableHead className="w-[120px] text-center font-bold text-slate-700 dark:text-neutral-300">Satuan Dasar</TableHead>
-                            <TableHead className="min-w-[200px] font-bold text-slate-700 dark:text-neutral-300">Satuan Jual & Harga</TableHead>
-                            <TableHead className="w-[130px] text-center font-bold text-slate-700 dark:text-neutral-300">Status Stok</TableHead>
-                            <TableHead className="min-w-[140px] text-right font-bold text-slate-700 dark:text-neutral-300">Estimasi Nilai HPP</TableHead>
-                            <TableHead className="w-[140px] text-right font-bold text-slate-700 dark:text-neutral-300">Aksi</TableHead>
+                        <TableRow className="bg-slate-50">
+                            <TableHead className="w-[60px] text-center font-bold text-slate-800">
+                                No
+                            </TableHead>
+                            <TableHead className="min-w-[220px] font-bold text-slate-800">
+                                Nama Obat &amp; Barcode
+                            </TableHead>
+                            <TableHead className="w-[120px] text-center font-bold text-slate-800">
+                                Satuan Dasar
+                            </TableHead>
+                            <TableHead className="min-w-[200px] font-bold text-slate-800">
+                                Satuan Jual &amp; Harga
+                            </TableHead>
+                            <TableHead className="w-[140px] text-center font-bold text-slate-800">
+                                Status Stok
+                            </TableHead>
+                            <TableHead className="min-w-[140px] text-right font-bold text-slate-800">
+                                Estimasi Nilai HPP
+                            </TableHead>
+                            <TableHead className="w-[160px] text-right font-bold text-slate-800">
+                                Aksi
+                            </TableHead>
                         </TableRow>
                     </TableHeader>
 
                     <TableBody>
                         {products.data.length > 0 ? (
                             products.data.map((product, index) => {
-                                const rowNumber = (products.current_page - 1) * products.per_page + (index + 1);
+                                const rowNumber =
+                                    (products.current_page - 1) * products.per_page +
+                                    (index + 1);
 
                                 return (
                                     <TableRow
                                         key={product.id}
-                                        className="hover:bg-slate-50/60 dark:hover:bg-neutral-800/40 transition-colors group"
+                                        className="transition-colors hover:bg-slate-50/80"
                                     >
-                                        <TableCell className="text-center font-mono text-xs text-slate-500">
+                                        <TableCell className="text-center font-mono text-xs tabular-nums text-slate-600">
                                             {rowNumber}
                                         </TableCell>
 
                                         <TableCell>
                                             <div className="flex items-center gap-3">
-                                                <div className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-teal-50 text-primary dark:bg-teal-950/50 dark:text-teal-400 border border-teal-100 dark:border-teal-900/50">
-                                                    <Boxes className="size-4" />
-                                                </div>
+                                                {product.image_url ? (
+                                                    <img
+                                                        src={product.image_url}
+                                                        alt={product.name}
+                                                        loading="lazy"
+                                                        className="size-9 shrink-0 rounded-lg border border-slate-200 bg-slate-50 object-cover"
+                                                    />
+                                                ) : (
+                                                    <div className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-teal-200 bg-teal-50 text-teal-700">
+                                                        <Boxes className="size-4" aria-hidden="true" />
+                                                    </div>
+                                                )}
                                                 <div>
                                                     <Link
                                                         href={`/admin/inventory/${product.id}`}
-                                                        className="font-bold text-slate-900 dark:text-white hover:text-primary transition-colors hover:underline text-sm line-clamp-1"
+                                                        className="line-clamp-1 text-sm font-bold text-slate-900 underline-offset-2 hover:text-teal-700 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700"
                                                     >
                                                         {product.name}
                                                     </Link>
-                                                    <div className="flex items-center gap-1 text-[11px] text-slate-400 mt-0.5">
-                                                        <Barcode className="size-3 text-slate-400" />
+                                                    <div className="mt-0.5 flex items-center gap-1 text-xs text-slate-600">
+                                                        <Barcode className="size-3.5" aria-hidden="true" />
                                                         <span className="font-mono">
                                                             {product.barcode || 'Non-Barcode'}
                                                         </span>
@@ -118,28 +269,30 @@ export function ProductTable({
                                         </TableCell>
 
                                         <TableCell className="text-center">
-                                            <span className="inline-flex rounded-md bg-slate-100 dark:bg-neutral-800 px-2 py-0.5 text-xs font-medium font-mono text-slate-700 dark:text-neutral-300">
+                                            <span className="inline-flex rounded-md bg-slate-100 px-2 py-0.5 font-mono text-xs font-semibold text-slate-800">
                                                 {product.base_unit_name}
                                             </span>
                                         </TableCell>
 
                                         <TableCell>
-                                            <div className="flex flex-wrap gap-1.5 max-w-[260px]">
+                                            <div className="flex max-w-[260px] flex-wrap gap-1.5">
                                                 {product.units && product.units.length > 0 ? (
                                                     product.units.map((unit) => (
                                                         <Badge
                                                             key={unit.id}
                                                             variant="outline"
-                                                            className="text-[11px] font-normal border-slate-200 dark:border-neutral-700 text-slate-700 dark:text-neutral-300 py-0.5"
+                                                            className="border-slate-300 py-0.5 text-xs font-normal text-slate-800"
                                                         >
-                                                            <span className="font-semibold mr-1">{unit.unit_name}:</span>
-                                                            <span className="font-mono text-primary font-bold">
+                                                            <span className="mr-1 font-semibold">
+                                                                {unit.unit_name}:
+                                                            </span>
+                                                            <span className="font-mono font-bold tabular-nums text-teal-700">
                                                                 {formatCurrency(unit.selling_price)}
                                                             </span>
                                                         </Badge>
                                                     ))
                                                 ) : (
-                                                    <span className="text-xs text-slate-400 italic">
+                                                    <span className="text-xs italic text-slate-600">
                                                         Belum diatur
                                                     </span>
                                                 )}
@@ -147,11 +300,11 @@ export function ProductTable({
                                         </TableCell>
 
                                         <TableCell className="text-center">
-                                            {getStockBadge(product.total_stock)}
+                                            <StockStatusBadge stock={product.total_stock} />
                                         </TableCell>
 
                                         <TableCell className="text-right">
-                                            <span className="font-mono text-xs font-bold text-slate-800 dark:text-neutral-200">
+                                            <span className="font-mono text-xs font-bold tabular-nums text-slate-900">
                                                 {formatCurrency(product.total_stock_value)}
                                             </span>
                                         </TableCell>
@@ -159,41 +312,48 @@ export function ProductTable({
                                         <TableCell className="text-right">
                                             <div className="flex items-center justify-end gap-1">
                                                 <Button
+                                                    type="button"
                                                     variant="outline"
                                                     size="icon"
                                                     onClick={() => onAdjustStock(product)}
-                                                    className="size-8 rounded-lg border-teal-200 text-teal-700 hover:bg-teal-50 dark:border-teal-900/50 dark:text-teal-400 dark:hover:bg-neutral-800"
+                                                    aria-label={`Inbound stok ${product.name}`}
                                                     title="Inbound Stok / Terima Batch"
+                                                    className="size-8 rounded-lg border-teal-300 text-teal-800 hover:bg-teal-50 focus-visible:ring-2 focus-visible:ring-teal-700"
                                                 >
-                                                    <PackagePlus className="size-4" />
+                                                    <PackagePlus className="size-4" aria-hidden="true" />
                                                 </Button>
 
                                                 <Link
                                                     href={`/admin/inventory/${product.id}`}
-                                                    className="inline-flex size-8 items-center justify-center rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 hover:text-primary dark:border-neutral-700 dark:text-neutral-300 dark:hover:bg-neutral-800 transition-colors"
+                                                    aria-label={`Lihat detail ${product.name}`}
                                                     title="Lihat Detail & Batch"
+                                                    className="inline-flex size-8 items-center justify-center rounded-lg border border-slate-300 text-slate-700 transition-colors hover:bg-slate-100 hover:text-teal-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700"
                                                 >
-                                                    <Eye className="size-4" />
+                                                    <Eye className="size-4" aria-hidden="true" />
                                                 </Link>
 
                                                 <Button
+                                                    type="button"
                                                     variant="outline"
                                                     size="icon"
                                                     onClick={() => onEdit(product)}
-                                                    className="size-8 rounded-lg border-slate-200 text-slate-600 hover:bg-teal-50 hover:text-primary hover:border-teal-200 dark:border-neutral-700 dark:text-neutral-300 dark:hover:bg-neutral-800"
+                                                    aria-label={`Edit ${product.name}`}
                                                     title="Edit Data Produk"
+                                                    className="size-8 rounded-lg border-slate-300 text-slate-700 hover:border-teal-300 hover:bg-teal-50 hover:text-teal-800 focus-visible:ring-2 focus-visible:ring-teal-700"
                                                 >
-                                                    <Edit2 className="size-4" />
+                                                    <Edit2 className="size-4" aria-hidden="true" />
                                                 </Button>
 
                                                 <Button
+                                                    type="button"
                                                     variant="outline"
                                                     size="icon"
                                                     onClick={() => onDelete(product)}
-                                                    className="size-8 rounded-lg border-slate-200 text-slate-600 hover:bg-red-50 hover:text-red-600 hover:border-red-200 dark:border-neutral-700 dark:text-neutral-300 dark:hover:bg-neutral-800"
+                                                    aria-label={`Hapus ${product.name}`}
                                                     title="Hapus Produk"
+                                                    className="size-8 rounded-lg border-slate-300 text-slate-700 hover:border-red-300 hover:bg-red-50 hover:text-red-700 focus-visible:ring-2 focus-visible:ring-red-700"
                                                 >
-                                                    <Trash2 className="size-4" />
+                                                    <Trash2 className="size-4" aria-hidden="true" />
                                                 </Button>
                                             </div>
                                         </TableCell>
@@ -203,12 +363,15 @@ export function ProductTable({
                         ) : (
                             <TableRow>
                                 <TableCell colSpan={7} className="h-44 text-center">
-                                    <div className="flex flex-col items-center justify-center text-slate-400 dark:text-neutral-500">
-                                        <Boxes className="size-10 stroke-[1.25] text-slate-300 dark:text-neutral-600 mb-2" />
-                                        <p className="text-sm font-semibold text-slate-600 dark:text-neutral-300">
+                                    <div className="flex flex-col items-center justify-center">
+                                        <Boxes
+                                            className="mb-2 size-10 stroke-[1.25] text-slate-500"
+                                            aria-hidden="true"
+                                        />
+                                        <p className="text-sm font-semibold text-slate-900">
                                             Tidak Ada Data Produk Obat
                                         </p>
-                                        <p className="text-xs text-slate-400 mt-0.5">
+                                        <p className="mt-0.5 text-xs text-slate-600">
                                             Belum ada produk terdaftar atau tidak sesuai dengan kriteria pencarian/filter.
                                         </p>
                                     </div>

@@ -53,4 +53,10 @@ export interface StoreSettings {
     address: string;
     phone: string;
     receipt_footer: string;
+    receipt_paper_width?: number;
+    receipt_auto_print?: boolean;
+    qris_image_url?: string | null;
+    bank_name?: string;
+    bank_account_number?: string;
+    bank_account_holder?: string;
 }

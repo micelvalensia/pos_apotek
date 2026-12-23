@@ -1,4 +1,3 @@
-import * as React from 'react';
 import { Link } from '@inertiajs/react';
 import {
     ArrowRight,
@@ -9,71 +8,72 @@ import {
 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 
-export function DashboardQuickActions() {
-    const actions = [
-        {
-            title: 'Buka POS Kasir',
-            description: 'Transaksi cepat & scan barcode',
-            href: '/pos',
-            icon: ShoppingCart,
-            color: 'bg-teal-500 text-white',
-            border: 'hover:border-teal-400',
-        },
-        {
-            title: 'Penerimaan Inbound',
-            description: 'Terima batch stok dari supplier',
-            href: '/admin/inventory',
-            icon: Layers2,
-            color: 'bg-emerald-500 text-white',
-            border: 'hover:border-emerald-400',
-        },
-        {
-            title: 'Tambah Master Obat',
-            description: 'Daftarkan obat & multi-satuan baru',
-            href: '/admin/inventory',
-            icon: PackagePlus,
-            color: 'bg-sky-500 text-white',
-            border: 'hover:border-sky-400',
-        },
-        {
-            title: 'Tambah Supplier Baru',
-            description: 'Registrasi distributor/PBF obat',
-            href: '/admin/suppliers',
-            icon: Truck,
-            color: 'bg-indigo-500 text-white',
-            border: 'hover:border-indigo-400',
-        },
-    ];
+const QUICK_ACTIONS = [
+    {
+        title: 'Buka POS Kasir',
+        description: 'Transaksi cepat & scan barcode',
+        href: '/pos',
+        icon: ShoppingCart,
+        iconBg: 'bg-teal-700 text-white',
+    },
+    {
+        title: 'Penerimaan Inbound',
+        description: 'Terima batch stok dari supplier',
+        href: '/admin/inventory',
+        icon: Layers2,
+        iconBg: 'bg-emerald-700 text-white',
+    },
+    {
+        title: 'Tambah Master Obat',
+        description: 'Daftarkan obat & multi-satuan baru',
+        href: '/admin/inventory',
+        icon: PackagePlus,
+        iconBg: 'bg-teal-700 text-white',
+    },
+    {
+        title: 'Kelola Supplier PBF',
+        description: 'Registrasi distributor/PBF obat',
+        href: '/admin/suppliers',
+        icon: Truck,
+        iconBg: 'bg-slate-700 text-white',
+    },
+];
 
+export function DashboardQuickActions() {
     return (
-        <Card className="border-slate-200/80 dark:border-neutral-800 shadow-sm bg-white dark:bg-neutral-900">
-            <CardHeader className="border-b border-slate-100 dark:border-neutral-800 pb-3">
-                <CardTitle className="text-sm font-bold text-slate-900 dark:text-white">
-                    Aksi Cepat Operasional (Quick Actions)
+        <Card className="border-slate-200 bg-white shadow-xs">
+            <CardHeader className="border-b border-slate-100 pb-3">
+                <CardTitle className="text-sm font-bold text-slate-900">
+                    Aksi Cepat Operasional
                 </CardTitle>
-                <p className="text-xs text-slate-500 dark:text-neutral-400">
+                <p className="text-xs text-slate-600">
                     Pintasan menu untuk mempercepat alur kerja kasir dan apoteker.
                 </p>
             </CardHeader>
 
-            <CardContent className="p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-                {actions.map((act, idx) => {
+            <CardContent className="grid grid-cols-1 gap-3 p-4 sm:grid-cols-2 lg:grid-cols-4">
+                {QUICK_ACTIONS.map((act) => {
                     const Icon = act.icon;
                     return (
                         <Link
-                            key={idx}
+                            key={act.title}
                             href={act.href}
-                            className={`flex items-center gap-3 p-3 rounded-xl border border-slate-200/80 dark:border-neutral-800 bg-slate-50/50 dark:bg-neutral-800/40 transition-all ${act.border} hover:shadow-xs group`}
+                            className="group flex min-h-14 items-center gap-3 rounded-xl border border-slate-200 bg-slate-50/60 p-3 transition-colors hover:border-teal-600 hover:bg-teal-50/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700"
                         >
-                            <div className={`flex size-10 shrink-0 items-center justify-center rounded-xl ${act.color} shadow-xs`}>
-                                <Icon className="size-5" />
+                            <div
+                                className={`flex size-10 shrink-0 items-center justify-center rounded-lg ${act.iconBg}`}
+                            >
+                                <Icon className="size-5" aria-hidden="true" />
                             </div>
                             <div className="min-w-0 flex-1">
-                                <p className="text-xs font-bold text-slate-900 dark:text-white group-hover:text-primary transition-colors flex items-center justify-between">
+                                <p className="flex items-center justify-between text-xs font-bold text-slate-900 transition-colors group-hover:text-teal-700">
                                     <span>{act.title}</span>
-                                    <ArrowRight className="size-3.5 opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 transition-all" />
+                                    <ArrowRight
+                                        className="size-3.5 opacity-60 transition-transform group-hover:translate-x-0.5 group-hover:opacity-100"
+                                        aria-hidden="true"
+                                    />
                                 </p>
-                                <p className="text-[11px] text-slate-500 dark:text-neutral-400 truncate mt-0.5">
+                                <p className="mt-0.5 truncate text-xs text-slate-600">
                                     {act.description}
                                 </p>
                             </div>

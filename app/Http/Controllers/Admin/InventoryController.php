@@ -76,9 +76,13 @@ class InventoryController extends Controller
      */
     public function update(UpdateProductRequest $request, Product $inventory): RedirectResponse
     {
-        $this->inventoryService->updateProduct($inventory, $request->validated());
+        try {
+            $this->inventoryService->updateProduct($inventory, $request->validated());
 
-        return redirect()->back()->with('success', 'Data produk obat berhasil diperbarui!');
+            return redirect()->back()->with('success', 'Data produk obat berhasil diperbarui!');
+        } catch (RuntimeException $e) {
+            return redirect()->back()->withErrors(['units' => $e->getMessage()]);
+        }
     }
 
     /**

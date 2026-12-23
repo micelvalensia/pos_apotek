@@ -176,6 +176,66 @@
     }
 }
 
+@keyframes dialog-overlay-in {
+    from {
+        opacity: 0;
+    }
+    to {
+        opacity: 1;
+    }
+}
+
+@keyframes dialog-overlay-out {
+    from {
+        opacity: 1;
+    }
+    to {
+        opacity: 0;
+    }
+}
+
+@keyframes dialog-content-in {
+    from {
+        opacity: 0;
+        transform: translate(-50%, calc(-50% + 20px)) scale(0.92);
+    }
+    to {
+        opacity: 1;
+        transform: translate(-50%, -50%) scale(1);
+    }
+}
+
+@keyframes dialog-content-out {
+    from {
+        opacity: 1;
+        transform: translate(-50%, -50%) scale(1);
+    }
+    to {
+        opacity: 0;
+        transform: translate(-50%, calc(-50% + 16px)) scale(0.94);
+    }
+}
+
+[data-slot='dialog-overlay'][data-state='open'] {
+    animation: dialog-overlay-in 240ms ease-out forwards;
+}
+
+[data-slot='dialog-overlay'][data-state='closed'] {
+    animation: dialog-overlay-out 180ms ease-in forwards;
+}
+
+[data-slot='dialog-content'] {
+    transform: translate(-50%, -50%);
+}
+
+[data-slot='dialog-content'][data-state='open'] {
+    animation: dialog-content-in 260ms ease-out forwards;
+}
+
+[data-slot='dialog-content'][data-state='closed'] {
+    animation: dialog-content-out 180ms ease-in forwards;
+}
+
 @media (prefers-reduced-motion: reduce) {
     *,
     *::before,
@@ -189,6 +249,10 @@
 
 /* Isolate thermal receipt markup during browser print */
 @media print {
+    @page {
+        margin: 0;
+    }
+
     body * {
         visibility: hidden;
     }
@@ -201,10 +265,26 @@
     #printable-receipt {
         position: fixed;
         inset: 0 auto auto 0;
-        width: 80mm;
+        width: var(--receipt-width, 80mm) !important;
+        max-width: var(--receipt-width, 80mm) !important;
+        padding: 4mm 3mm !important;
         border: 0 !important;
+        border-radius: 0 !important;
         background: #ffffff !important;
         color: #000000 !important;
         box-shadow: none !important;
+        overflow-wrap: break-word;
+    }
+
+    #printable-receipt[data-paper-size='compact'] {
+        padding: 2.5mm 2mm !important;
+        font-size: 10px !important;
+        line-height: 1.3 !important;
+    }
+
+    #printable-receipt[data-paper-size='ultra-compact'] {
+        padding: 2mm 1.5mm !important;
+        font-size: 9px !important;
+        line-height: 1.25 !important;
     }
 }

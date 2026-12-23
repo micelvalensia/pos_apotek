@@ -1,6 +1,6 @@
 import * as React from 'react';
 import { router } from '@inertiajs/react';
-import { AlertTriangle } from 'lucide-react';
+import { AlertTriangle, ShieldAlert } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import {
@@ -57,15 +57,15 @@ export function DeleteUserDialog({
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent className="sm:max-w-[440px]">
                 <DialogHeader className="gap-2">
-                    <div className="flex size-11 items-center justify-center rounded-full bg-red-100 text-red-600 dark:bg-red-950/50 dark:text-red-400">
-                        <AlertTriangle className="size-5" />
+                    <div className="flex size-11 items-center justify-center rounded-full bg-red-100 text-red-700">
+                        <AlertTriangle className="size-5" aria-hidden="true" />
                     </div>
-                    <DialogTitle className="text-lg font-semibold text-slate-900 dark:text-white">
+                    <DialogTitle className="text-lg font-semibold text-slate-900">
                         Hapus Akun Pengguna
                     </DialogTitle>
-                    <DialogDescription className="text-sm text-slate-500 dark:text-neutral-400">
+                    <DialogDescription className="text-sm text-slate-600">
                         Apakah Anda yakin ingin menghapus akun pengguna{' '}
-                        <strong className="text-slate-900 dark:text-white font-medium">
+                        <strong className="font-semibold text-slate-900">
                             {user.name} ({user.email})
                         </strong>
                         ?
@@ -73,31 +73,39 @@ export function DeleteUserDialog({
                 </DialogHeader>
 
                 {isSelf ? (
-                    <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-800 dark:border-red-900/50 dark:bg-red-950/30 dark:text-red-300">
-                        <p className="font-semibold">⛔ Tindakan Dilarang:</p>
+                    <div className="rounded-lg border border-red-300 bg-red-50 p-3 text-xs text-red-900">
+                        <p className="flex items-center gap-1.5 font-semibold">
+                            <ShieldAlert className="size-4 shrink-0" aria-hidden="true" />
+                            <span>Tindakan Dilarang</span>
+                        </p>
                         <p className="mt-1">
                             Anda tidak dapat menghapus akun Anda sendiri yang sedang aktif digunakan saat ini.
                         </p>
                     </div>
                 ) : hasSales ? (
-                    <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-300">
-                        <p className="font-semibold">⚠️ Peringatan Transaksi Penjualan:</p>
+                    <div className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900">
+                        <p className="flex items-center gap-1.5 font-semibold">
+                            <AlertTriangle className="size-4 shrink-0" aria-hidden="true" />
+                            <span>Peringatan Transaksi Penjualan</span>
+                        </p>
                         <p className="mt-1">
-                            Kasir ini telah memproses <strong>{user.sales_count} transaksi nota kasir</strong>. Akun yang memiliki riwayat penjualan tidak dapat dihapus demi audit trail keuangan apotek.
+                            Kasir ini telah memproses{' '}
+                            <strong>{user.sales_count} transaksi nota kasir</strong>. Akun yang memiliki riwayat penjualan tidak dapat dihapus demi audit trail keuangan apotek.
                         </p>
                     </div>
                 ) : (
-                    <p className="text-xs text-slate-500 dark:text-neutral-400">
+                    <p className="text-xs text-slate-600">
                         Tindakan ini akan menghapus akses login pengguna secara permanen dari sistem POS Apotek.
                     </p>
                 )}
 
-                <DialogFooter className="gap-2 sm:gap-0 pt-2">
+                <DialogFooter className="gap-2.5 border-t border-slate-200 pt-4">
                     <Button
                         type="button"
                         variant="outline"
                         onClick={() => onOpenChange(false)}
                         disabled={isDeleting}
+                        className="h-10"
                     >
                         Batal
                     </Button>
@@ -106,10 +114,10 @@ export function DeleteUserDialog({
                         variant="destructive"
                         onClick={handleDelete}
                         disabled={isDeleting || isSelf || hasSales}
-                        className="gap-2"
+                        className="h-10 gap-2"
                     >
                         {isDeleting && <Spinner className="size-4" />}
-                        Hapus Pengguna
+                        <span>Hapus Pengguna</span>
                     </Button>
                 </DialogFooter>
             </DialogContent>

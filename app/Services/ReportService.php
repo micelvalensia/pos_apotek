@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\ProductBatch;
 use App\Models\Sale;
 use Carbon\Carbon;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
@@ -88,6 +89,7 @@ class ReportService
         $grossProfit = $totalRevenue - $totalCogs;
         $netProfit = $totalRevenue - $totalCogs - $totalTax;
         $profitMargin = $totalRevenue > 0 ? round(($netProfit / $totalRevenue) * 100, 1) : 0.0;
+        $avgTransactionValue = $totalTransactions > 0 ? round($totalRevenue / $totalTransactions, 2) : 0.0;
 
         return [
             'total_revenue' => round($totalRevenue, 2),
@@ -97,6 +99,131 @@ class ReportService
             'net_profit' => round($netProfit, 2),
             'profit_margin' => $profitMargin,
             'total_transactions' => $totalTransactions,
+            'avg_transaction_value' => $avgTransactionValue,
+        ];
+    }
+
+    /**
+     * Get revenue and transaction count grouped by payment method.
+     *
+     * @param  array<string, mixed>  $filters
+     * @return array<int, array{payment_method: string, transactions_count: int, total_revenue: float, total_tax: float}>
+     */
+    public function getPaymentMethodBreakdown(array $filters): array
+    {
+        return (clone $this->buildFilteredQuery($filters))
+            ->select([
+                'payment_method',
+                DB::raw('COUNT(*) as transactions_count'),
+                DB::raw('SUM(total_revenue) as total_revenue'),
+                DB::raw('SUM(tax_amount) as total_tax'),
+            ])
+            ->groupBy('payment_method')
+            ->orderByDesc('total_revenue')
+            ->get()
+            ->map(fn ($row) => [
+                'payment_method' => strtoupper((string) $row->payment_method),
+                'transactions_count' => (int) $row->transactions_count,
+                'total_revenue' => round((float) $row->total_revenue, 2),
+                'total_tax' => round((float) $row->total_tax, 2),
+            ])
+            ->values()
+            ->all();
+    }
+
+    /**
+     * Get top selling products with quantity, revenue, COGS, and profit contribution.
+     *
+     * @param  array<string, mixed>  $filters
+     * @return array<int, array{product_id: int, product_name: string, base_unit_name: string, transactions_count: int, total_qty_sold: int, total_revenue: float, total_cogs: float, net_profit: float}>
+     */
+    public function getTopProducts(array $filters, int $limit = 10): array
+    {
+        $saleIds = (clone $this->buildFilteredQuery($filters))->select('id');
+
+        $query = DB::table('sale_items')
+            ->join('products', 'sale_items.product_id', '=', 'products.id')
+            ->join('product_units', 'sale_items.unit_id', '=', 'product_units.id')
+            ->whereIn('sale_items.sale_id', $saleIds);
+
+        if (! empty($filters['product_id']) && $filters['product_id'] !== 'all') {
+            $query->where('sale_items.product_id', (int) $filters['product_id']);
+        }
+
+        return $query
+            ->select([
+                'products.id as product_id',
+                'products.name as product_name',
+                'products.base_unit_name',
+                DB::raw('COUNT(DISTINCT sale_items.sale_id) as transactions_count'),
+                DB::raw('SUM(sale_items.qty * product_units.multiplier) as total_qty_sold'),
+                DB::raw('SUM(sale_items.total_price) as total_revenue'),
+                DB::raw('SUM(sale_items.total_cogs) as total_cogs'),
+            ])
+            ->groupBy('products.id', 'products.name', 'products.base_unit_name')
+            ->orderByDesc('total_revenue')
+            ->limit($limit)
+            ->get()
+            ->map(function ($row) {
+                $revenue = (float) $row->total_revenue;
+                $cogs = (float) $row->total_cogs;
+
+                return [
+                    'product_id' => (int) $row->product_id,
+                    'product_name' => (string) $row->product_name,
+                    'base_unit_name' => (string) $row->base_unit_name,
+                    'transactions_count' => (int) $row->transactions_count,
+                    'total_qty_sold' => (int) $row->total_qty_sold,
+                    'total_revenue' => round($revenue, 2),
+                    'total_cogs' => round($cogs, 2),
+                    'net_profit' => round($revenue - $cogs, 2),
+                ];
+            })
+            ->values()
+            ->all();
+    }
+
+    /**
+     * Get inbound batch spending in period and current expired / expiring stock value.
+     *
+     * @param  array<string, mixed>  $filters
+     * @return array{inbound_total_value: float, inbound_batches_count: int, expired_stock_value: float, expiring_soon_value: float}
+     */
+    public function getInventoryHighlights(array $filters): array
+    {
+        $inboundQuery = ProductBatch::query();
+        if (! empty($filters['start_date'])) {
+            $inboundQuery->whereDate('created_at', '>=', $filters['start_date']);
+        }
+        if (! empty($filters['end_date'])) {
+            $inboundQuery->whereDate('created_at', '<=', $filters['end_date']);
+        }
+        if (! empty($filters['product_id']) && $filters['product_id'] !== 'all') {
+            $inboundQuery->where('product_id', (int) $filters['product_id']);
+        }
+
+        $inboundTotalValue = (float) (clone $inboundQuery)->sum(DB::raw('base_qty * cost_per_base_unit'));
+        $inboundBatchesCount = (int) (clone $inboundQuery)->count();
+
+        $today = Carbon::today()->toDateString();
+        $soonThreshold = Carbon::today()->addDays(30)->toDateString();
+
+        $expiredStockValue = (float) ProductBatch::query()
+            ->where('base_qty', '>', 0)
+            ->whereDate('expiry_date', '<', $today)
+            ->sum(DB::raw('base_qty * cost_per_base_unit'));
+
+        $expiringSoonValue = (float) ProductBatch::query()
+            ->where('base_qty', '>', 0)
+            ->whereDate('expiry_date', '>=', $today)
+            ->whereDate('expiry_date', '<=', $soonThreshold)
+            ->sum(DB::raw('base_qty * cost_per_base_unit'));
+
+        return [
+            'inbound_total_value' => round($inboundTotalValue, 2),
+            'inbound_batches_count' => $inboundBatchesCount,
+            'expired_stock_value' => round($expiredStockValue, 2),
+            'expiring_soon_value' => round($expiringSoonValue, 2),
         ];
     }
 

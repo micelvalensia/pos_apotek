@@ -1,31 +1,29 @@
-import * as React from 'react';
 import { Head } from '@inertiajs/react';
-import {
-    BarChart3,
-    Coins,
-    DollarSign,
-    Layers,
-    PieChart,
-    TrendingUp,
-    Wallet,
-} from 'lucide-react';
-import { SummaryCard } from '@/components/summary-card';
+import { BarChart3, Coins, Layers, TrendingUp, Wallet } from 'lucide-react';
 import { ReportFilterBar } from '@/components/reports/report-filter-bar';
+import { ReportInsightsGrid } from '@/components/reports/report-insights-grid';
 import { ReportTransactionsTable } from '@/components/reports/report-transactions-table';
 import { RevenueCogsChart } from '@/components/reports/revenue-cogs-chart';
+import { SummaryCard } from '@/components/summary-card';
 import { formatCurrency } from '@/lib/utils';
 import type {
     ChartDataPoint,
     FinancialSummary,
+    InventoryReportHighlights,
     PaginatedData,
+    PaymentMethodBreakdown,
     ReportFilterState,
     ReportTransactionItem,
+    TopProductReport,
 } from '@/types';
 
 interface ReportsIndexProps {
     summary: FinancialSummary;
     chart: ChartDataPoint[];
     transactions: PaginatedData<ReportTransactionItem>;
+    paymentBreakdown: PaymentMethodBreakdown[];
+    topProducts: TopProductReport[];
+    inventoryHighlights: InventoryReportHighlights;
     cashiers: Array<{ id: number; name: string }>;
     products: Array<{ id: number; name: string }>;
     filters: ReportFilterState;
@@ -35,6 +33,9 @@ export default function ReportsIndex({
     summary,
     chart,
     transactions,
+    paymentBreakdown,
+    topProducts,
+    inventoryHighlights,
     cashiers,
     products,
     filters,
@@ -44,18 +45,30 @@ export default function ReportsIndex({
             <Head title="Laporan Penjualan & Finansial - POS Apotek" />
 
             <div className="space-y-6">
-                {/* 3 Summary Cards Finansial */}
-                <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
-                    {/* Total Revenue */}
+                <header>
+                    <h1 className="flex items-center gap-2 text-xl font-bold tracking-tight text-slate-900">
+                        <BarChart3
+                            className="size-6 text-teal-700"
+                            aria-hidden="true"
+                        />
+                        <span>Laporan Penjualan &amp; Finansial</span>
+                    </h1>
+                    <p className="mt-1 text-xs text-slate-600">
+                        Pantau omzet penjualan, modal HPP (COGS), laba kotor/bersih, metode bayar, top produk, dan ekspor Excel dengan grafik.
+                    </p>
+                </header>
+
+                <section
+                    aria-label="Ringkasan finansial"
+                    className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4"
+                >
                     <SummaryCard
                         title="Total Pendapatan (Revenue)"
                         value={formatCurrency(summary.total_revenue)}
-                        description={`Dari total ${summary.total_transactions} nota transaksi`}
+                        description={`${summary.total_transactions} nota • Rata-rata ${formatCurrency(summary.avg_transaction_value)}`}
                         icon={TrendingUp}
                         variant="primary"
                     />
-
-                    {/* Total COGS */}
                     <SummaryCard
                         title="Total Modal HPP (COGS)"
                         value={formatCurrency(summary.total_cogs)}
@@ -63,8 +76,13 @@ export default function ReportsIndex({
                         icon={Layers}
                         variant="secondary"
                     />
-
-                    {/* Net Profit & Margin */}
+                    <SummaryCard
+                        title="Laba Kotor (Gross Profit)"
+                        value={formatCurrency(summary.gross_profit)}
+                        description="Revenue dikurangi modal HPP"
+                        icon={Coins}
+                        variant="amber"
+                    />
                     <SummaryCard
                         title="Laba Bersih (Net Profit)"
                         value={formatCurrency(summary.net_profit)}
@@ -72,19 +90,22 @@ export default function ReportsIndex({
                         icon={Wallet}
                         variant="sky"
                     />
-                </div>
+                </section>
 
-                {/* Comprehensive Filters Bar */}
                 <ReportFilterBar
                     filters={filters}
                     cashiers={cashiers}
                     products={products}
                 />
 
-                {/* Revenue vs COGS Visualizer Chart */}
                 <RevenueCogsChart data={chart} />
 
-                {/* Transactions Detail Table */}
+                <ReportInsightsGrid
+                    paymentBreakdown={paymentBreakdown}
+                    topProducts={topProducts}
+                    inventoryHighlights={inventoryHighlights}
+                />
+
                 <ReportTransactionsTable transactions={transactions} />
             </div>
         </>

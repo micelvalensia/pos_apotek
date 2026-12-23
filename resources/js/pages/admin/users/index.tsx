@@ -2,28 +2,23 @@ import * as React from 'react';
 import { Head, usePage } from '@inertiajs/react';
 import {
     Activity,
-    Coins,
-    DollarSign,
-    Plus,
     Search,
-    Shield,
     TrendingUp,
     UserCheck,
     UserPlus,
     Users,
     X,
 } from 'lucide-react';
-import { SummaryCard } from '@/components/summary-card';
 import { CashierPerformanceTable } from '@/components/settings/cashier-performance-table';
 import { DeleteUserDialog } from '@/components/settings/delete-user-dialog';
 import { UserModal } from '@/components/settings/user-modal';
 import { UserTable } from '@/components/settings/user-table';
+import { SummaryCard } from '@/components/summary-card';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { SearchableSelect } from '@/components/ui/searchable-select';
 import { useUserManagement } from '@/hooks/use-user-management';
-import { formatCurrency } from '@/lib/utils';
+import { cn, formatCurrency } from '@/lib/utils';
 import type {
     CashierPerformanceItem,
     PaginatedData,
@@ -56,6 +51,7 @@ export default function UsersIndex({
 }: UsersIndexProps) {
     const cashierPerformanceList = performance || cashierPerformance?.data || [];
     const { auth } = usePage().props;
+    const searchInputRef = React.useRef<HTMLInputElement>(null);
     const {
         activeTab,
         setActiveTab,
@@ -80,9 +76,33 @@ export default function UsersIndex({
         initialRole: filters.role || 'all',
     });
 
+    React.useEffect(() => {
+        const handleSlashShortcut = (e: KeyboardEvent) => {
+            if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey) return;
+            const target = e.target as HTMLElement | null;
+            if (
+                target &&
+                (target.tagName === 'INPUT' ||
+                    target.tagName === 'TEXTAREA' ||
+                    target.isContentEditable)
+            ) {
+                return;
+            }
+            if (document.querySelector('[role="dialog"]')) return;
+            e.preventDefault();
+            searchInputRef.current?.focus();
+        };
+
+        window.addEventListener('keydown', handleSlashShortcut);
+        return () => window.removeEventListener('keydown', handleSlashShortcut);
+    }, []);
+
     const roleOptions = [
         { label: 'Semua Peran (Role)', value: 'all' },
-        ...roles.map((r) => ({ label: r.name === 'admin' ? 'Administrator' : 'Kasir POS', value: r.name })),
+        ...roles.map((r) => ({
+            label: r.name === 'admin' ? 'Administrator' : 'Kasir POS',
+            value: r.name,
+        })),
     ];
 
     return (
@@ -90,29 +110,31 @@ export default function UsersIndex({
             <Head title="Manajemen Pengguna & Kasir - POS Apotek" />
 
             <div className="space-y-6">
-                {/* Header Title Bar */}
-                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                <header className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                     <div>
-                        <h1 className="text-xl font-bold tracking-tight text-slate-900 dark:text-white flex items-center gap-2">
-                            <Users className="size-6 text-primary" />
-                            Manajemen Akun & Performa Kasir
+                        <h1 className="flex items-center gap-2 text-xl font-bold tracking-tight text-slate-900">
+                            <Users className="size-6 text-teal-700" aria-hidden="true" />
+                            <span>Manajemen Akun &amp; Performa Kasir</span>
                         </h1>
-                        <p className="text-xs text-slate-500 dark:text-neutral-400 mt-1">
-                            Kelola hak akses pengguna, akun kasir POS, dan pantau produktivitas serta performa penjualan per kasir.
+                        <p className="mt-1 text-xs text-slate-600">
+                            Kelola hak akses pengguna, akun kasir POS, dan pantau produktivitas penjualan per kasir.
                         </p>
                     </div>
 
                     <Button
+                        type="button"
                         onClick={openCreateModal}
-                        className="bg-primary hover:bg-primary/90 text-white font-semibold text-xs gap-1.5 cursor-pointer shadow-xs"
+                        className="h-11 gap-1.5 bg-teal-700 text-xs font-semibold text-white hover:bg-teal-800 focus-visible:ring-2 focus-visible:ring-teal-700 sm:h-9"
                     >
-                        <UserPlus className="size-4" />
-                        Tambah Pengguna Baru
+                        <UserPlus className="size-4" aria-hidden="true" />
+                        <span>Tambah Pengguna Baru</span>
                     </Button>
-                </div>
+                </header>
 
-                {/* 3 Summary KPI Cards */}
-                <div className="grid gap-3.5 sm:grid-cols-3">
+                <section
+                    aria-label="Ringkasan akun dan performa kasir"
+                    className="grid gap-3.5 sm:grid-cols-3"
+                >
                     <SummaryCard
                         title="Total Pengguna Terdaftar"
                         value={`${summary.total_users} Akun`}
@@ -120,7 +142,6 @@ export default function UsersIndex({
                         icon={Users}
                         variant="primary"
                     />
-
                     <SummaryCard
                         title="Kasir Aktif Berjualan"
                         value={`${summary.active_cashiers_count} Kasir`}
@@ -128,7 +149,6 @@ export default function UsersIndex({
                         icon={UserCheck}
                         variant="secondary"
                     />
-
                     <SummaryCard
                         title="Rata-Rata Belanja (AOV)"
                         value={formatCurrency(summary.average_basket_size)}
@@ -136,84 +156,98 @@ export default function UsersIndex({
                         icon={TrendingUp}
                         variant="sky"
                     />
-                </div>
+                </section>
 
-                {/* Tabs Navigation */}
-                <div className="flex border-b border-slate-200 dark:border-neutral-800 gap-6 text-sm font-semibold">
+                <div
+                    role="tablist"
+                    aria-label="Bagian manajemen pengguna"
+                    className="flex gap-6 border-b border-slate-200 text-sm font-semibold"
+                >
                     <button
                         type="button"
+                        role="tab"
+                        aria-selected={activeTab === 'users'}
                         onClick={() => setActiveTab('users')}
-                        className={`pb-3 border-b-2 transition-all flex items-center gap-2 cursor-pointer ${
+                        className={cn(
+                            'flex min-h-11 items-center gap-2 border-b-2 pb-2.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700',
                             activeTab === 'users'
-                                ? 'border-primary text-primary'
-                                : 'border-transparent text-slate-500 hover:text-slate-800 dark:text-neutral-400 dark:hover:text-white'
-                        }`}
+                                ? 'border-teal-700 text-teal-700'
+                                : 'border-transparent text-slate-600 hover:text-slate-900',
+                        )}
                     >
-                        <Users className="size-4" />
+                        <Users className="size-4" aria-hidden="true" />
                         <span>Daftar Pengguna ({users.total})</span>
                     </button>
 
                     <button
                         type="button"
+                        role="tab"
+                        aria-selected={activeTab === 'performance'}
                         onClick={() => setActiveTab('performance')}
-                        className={`pb-3 border-b-2 transition-all flex items-center gap-2 cursor-pointer ${
+                        className={cn(
+                            'flex min-h-11 items-center gap-2 border-b-2 pb-2.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700',
                             activeTab === 'performance'
-                                ? 'border-primary text-primary'
-                                : 'border-transparent text-slate-500 hover:text-slate-800 dark:text-neutral-400 dark:hover:text-white'
-                        }`}
+                                ? 'border-teal-700 text-teal-700'
+                                : 'border-transparent text-slate-600 hover:text-slate-900',
+                        )}
                     >
-                        <Activity className="size-4" />
-                        <span>Metrik Performa Kasir ({cashierPerformanceList.length})</span>
+                        <Activity className="size-4" aria-hidden="true" />
+                        <span>
+                            Metrik Performa Kasir ({cashierPerformanceList.length})
+                        </span>
                     </button>
                 </div>
 
-                {/* TAB 1: USER LIST */}
                 {activeTab === 'users' && (
                     <div className="space-y-4">
-                        {/* Search & Role Filter Bar */}
-                        <Card className="border-slate-200/80 dark:border-neutral-800 shadow-xs bg-white dark:bg-neutral-900">
-                            <CardContent className="p-3.5 flex flex-col sm:flex-row gap-3 items-center justify-between">
-                                <form onSubmit={handleSearch} className="flex-1 flex items-center gap-2 w-full">
-                                    <div className="relative flex-1">
-                                        <Search className="absolute left-3 top-2.5 size-4 text-slate-400" />
-                                        <Input
-                                            value={search}
-                                            onChange={(e) => setSearch(e.target.value)}
-                                            placeholder="Cari nama pengguna atau alamat email..."
-                                            className="pl-9 pr-8 text-xs h-9 bg-slate-50/50 dark:bg-neutral-800 border-slate-200 dark:border-neutral-700"
-                                        />
-                                        {search && (
-                                            <button
-                                                type="button"
-                                                onClick={handleClearSearch}
-                                                className="absolute right-2.5 top-2.5 text-slate-400 hover:text-slate-600 dark:hover:text-neutral-200"
-                                            >
-                                                <X className="size-4" />
-                                            </button>
-                                        )}
-                                    </div>
-                                    <Button
-                                        type="submit"
-                                        variant="secondary"
-                                        className="h-9 px-4 text-xs font-semibold shrink-0 cursor-pointer bg-slate-100 hover:bg-slate-200 dark:bg-neutral-800 dark:hover:bg-neutral-700"
-                                    >
-                                        Cari
-                                    </Button>
-                                </form>
-
-                                <div className="w-full sm:w-[220px]">
-                                    <SearchableSelect
-                                        options={roleOptions}
-                                        value={roleFilter}
-                                        onChange={handleRoleChange}
-                                        placeholder="Pilih Role / Peran"
-                                        className="h-9 text-xs"
+                        <div className="flex flex-col items-stretch justify-between gap-3 rounded-xl border border-slate-200 bg-white p-3.5 sm:flex-row sm:items-center">
+                            <form
+                                onSubmit={handleSearch}
+                                className="flex flex-1 items-center gap-2"
+                            >
+                                <div className="relative flex-1">
+                                    <Search
+                                        aria-hidden="true"
+                                        className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-slate-500"
                                     />
+                                    <Input
+                                        ref={searchInputRef}
+                                        value={search}
+                                        onChange={(e) => setSearch(e.target.value)}
+                                        placeholder="Cari nama pengguna atau email (tekan /)"
+                                        className="h-11 border-slate-300 bg-slate-50/70 pl-10 pr-10 text-xs text-slate-900 placeholder:text-slate-500 focus-visible:border-teal-700 focus-visible:bg-white focus-visible:ring-2 focus-visible:ring-teal-700/25 sm:h-9"
+                                    />
+                                    {search && (
+                                        <button
+                                            type="button"
+                                            onClick={handleClearSearch}
+                                            aria-label="Hapus pencarian pengguna"
+                                            className="absolute top-1/2 right-1 inline-flex size-9 -translate-y-1/2 items-center justify-center rounded-md text-slate-600 hover:bg-slate-200/80 hover:text-slate-900 focus-visible:ring-2 focus-visible:ring-teal-700"
+                                        >
+                                            <X className="size-4" aria-hidden="true" />
+                                        </button>
+                                    )}
                                 </div>
-                            </CardContent>
-                        </Card>
+                                <Button
+                                    type="submit"
+                                    variant="secondary"
+                                    className="h-11 shrink-0 border border-slate-300 bg-slate-100 px-4 text-xs font-semibold text-slate-800 hover:bg-slate-200 sm:h-9"
+                                >
+                                    Cari
+                                </Button>
+                            </form>
 
-                        {/* Modular User Table Component */}
+                            <div className="w-full sm:w-[220px]">
+                                <SearchableSelect
+                                    options={roleOptions}
+                                    value={roleFilter}
+                                    onChange={handleRoleChange}
+                                    placeholder="Pilih Role / Peran"
+                                    className="h-11 text-xs sm:h-9"
+                                />
+                            </div>
+                        </div>
+
                         <UserTable
                             users={users}
                             currentAuthUserId={auth?.user?.id}
@@ -223,7 +257,6 @@ export default function UsersIndex({
                     </div>
                 )}
 
-                {/* TAB 2: CASHIER PERFORMANCE METRICS */}
                 {activeTab === 'performance' && (
                     <div className="space-y-4">
                         <CashierPerformanceTable performance={cashierPerformanceList} />
@@ -231,7 +264,6 @@ export default function UsersIndex({
                 )}
             </div>
 
-            {/* Create / Edit User Modal */}
             <UserModal
                 open={modalOpen}
                 onOpenChange={setModalOpen}
@@ -239,7 +271,6 @@ export default function UsersIndex({
                 roles={roles}
             />
 
-            {/* Delete Confirmation Dialog */}
             <DeleteUserDialog
                 open={deleteDialogOpen}
                 onOpenChange={setDeleteDialogOpen}

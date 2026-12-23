@@ -40,7 +40,10 @@ class UpdateProductRequest extends FormRequest
                 Rule::unique('products', 'barcode')->ignore($productId),
             ],
             'base_unit_name' => ['required', 'string', 'max:50'],
+            'image' => ['nullable', 'image', 'mimes:jpeg,jpg,png,webp', 'max:2048'],
+            'remove_image' => ['nullable', 'boolean'],
             'units' => ['nullable', 'array'],
+            'units.*.id' => ['nullable', 'integer'],
             'units.*.unit_name' => ['required_with:units', 'string', 'max:50'],
             'units.*.multiplier' => ['required_with:units', 'integer', 'min:1'],
             'units.*.selling_price' => ['required_with:units', 'numeric', 'min:0'],
@@ -53,6 +56,9 @@ class UpdateProductRequest extends FormRequest
             'name.required' => 'Nama produk/obat wajib diisi.',
             'barcode.unique' => 'Kode barcode sudah digunakan oleh produk lain.',
             'base_unit_name.required' => 'Satuan dasar (Base Unit) wajib diisi.',
+            'image.image' => 'File produk harus berupa gambar.',
+            'image.mimes' => 'Format gambar harus JPG, PNG, atau WEBP.',
+            'image.max' => 'Ukuran gambar maksimal 2 MB.',
         ];
     }
 }

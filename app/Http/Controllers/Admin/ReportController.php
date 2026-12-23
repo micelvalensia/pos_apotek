@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Product;
 use App\Models\User;
+use App\Services\ReportExcelExportService;
 use App\Services\ReportService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -15,7 +16,8 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 class ReportController extends Controller
 {
     public function __construct(
-        protected ReportService $reportService
+        protected ReportService $reportService,
+        protected ReportExcelExportService $reportExcelExportService,
     ) {}
 
     /**
@@ -45,6 +47,9 @@ class ReportController extends Controller
             'summary' => $this->reportService->getFinancialSummary($filters),
             'chart' => $this->reportService->getRevenueVsCogsChart($filters),
             'transactions' => $this->reportService->getTransactions($filters, 15),
+            'paymentBreakdown' => $this->reportService->getPaymentMethodBreakdown($filters),
+            'topProducts' => $this->reportService->getTopProducts($filters, 10),
+            'inventoryHighlights' => $this->reportService->getInventoryHighlights($filters),
             'cashiers' => User::query()
                 ->whereHas('role', fn ($q) => $q->where('name', 'cashier'))
                 ->orderBy('name', 'asc')
@@ -57,7 +62,7 @@ class ReportController extends Controller
     }
 
     /**
-     * Download sales report data as CSV spreadsheet.
+     * Download sales report data as styled Excel (.xlsx) workbook with chart.
      */
     public function export(Request $request): StreamedResponse
     {
@@ -70,6 +75,12 @@ class ReportController extends Controller
             'search' => $request->input('search'),
         ];
 
-        return $this->reportService->exportCsv($filters);
+        if ($request->input('format') === 'csv') {
+            return $this->reportService->exportCsv($filters);
+        }
+
+        $scope = (string) $request->input('scope', 'all');
+
+        return $this->reportExcelExportService->export($filters, $scope);
     }
 }
