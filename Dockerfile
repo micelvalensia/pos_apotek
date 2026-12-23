@@ -1,7 +1,7 @@
 # ==============================================================================
 # Stage 1: Frontend Asset Builder (Node.js)
 # ==============================================================================
-FROM node:20-slim AS node-builder
+FROM node:22-slim AS node-builder
 
 WORKDIR /app
 
