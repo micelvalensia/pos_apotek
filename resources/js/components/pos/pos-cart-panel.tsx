@@ -7,12 +7,12 @@ import {
 } from 'lucide-react';
 import { PosCartItemRow } from '@/components/pos/pos-cart-item-row';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { formatCurrency } from '@/lib/utils';
 import type { CartItem, PosProductUnit } from '@/types';
 
 interface PosCartPanelProps {
     cart: CartItem[];
+    baseQtyNeededByProduct: Record<number, number>;
     subtotal: number;
     taxAmount: number;
     effectiveTaxRate: number;
@@ -28,6 +28,7 @@ interface PosCartPanelProps {
 
 export function PosCartPanel({
     cart,
+    baseQtyNeededByProduct,
     subtotal,
     taxAmount,
     effectiveTaxRate,
@@ -41,93 +42,123 @@ export function PosCartPanel({
     onOpenCheckout,
 }: PosCartPanelProps) {
     return (
-        <Card className="border-slate-200/80 dark:border-neutral-800 shadow-sm flex flex-col h-full bg-white dark:bg-neutral-900">
-            <CardHeader className="flex flex-row items-center justify-between border-b border-slate-100 dark:border-neutral-800 pb-3">
-                <div className="space-y-0.5">
-                    <CardTitle className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
-                        <ShoppingCart className="size-4 text-primary" />
-                        Keranjang Kasir ({totalItemsCount} item)
-                    </CardTitle>
+        <section
+            aria-label="Keranjang transaksi kasir"
+            className="flex flex-col overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-neutral-800 dark:bg-neutral-900"
+        >
+            <div className="flex items-center justify-between gap-2 border-b border-slate-200 px-4 py-3 dark:border-neutral-800">
+                <div className="flex items-center gap-2">
+                    <ShoppingCart
+                        aria-hidden="true"
+                        className="size-4 text-teal-700 dark:text-teal-300"
+                    />
+                    <h2 className="text-sm font-semibold text-slate-900 dark:text-white">
+                        Keranjang Kasir
+                    </h2>
+                    <span className="rounded-md bg-teal-50 px-2 py-0.5 font-mono text-xs font-semibold text-teal-800 dark:bg-teal-950 dark:text-teal-200">
+                        {totalItemsCount} item
+                    </span>
                 </div>
 
                 {cart.length > 0 && (
                     <Button
+                        type="button"
                         variant="ghost"
-                        size="sm"
                         onClick={onClearCart}
-                        className="text-xs text-red-500 hover:text-red-700 hover:bg-red-50 h-7 px-2 cursor-pointer gap-1"
+                        className="h-11 px-3 text-xs font-semibold text-red-700 hover:bg-red-50 hover:text-red-800 focus-visible:ring-2 focus-visible:ring-red-700 dark:text-red-300 dark:hover:bg-red-950/50 dark:hover:text-red-200 sm:h-9"
                     >
-                        <RotateCcw className="size-3" />
-                        <span>Reset</span>
+                        <RotateCcw className="size-3.5" aria-hidden="true" />
+                        <span>Kosongkan</span>
                     </Button>
                 )}
-            </CardHeader>
+            </div>
 
-            <CardContent className="p-3 flex-1 flex flex-col justify-between space-y-3">
-                {/* Cart Items List */}
-                <div className="flex-1 overflow-y-auto max-h-[calc(100vh-360px)] space-y-2 pr-1">
-                    {cart.length > 0 ? (
-                        cart.map((item) => (
+            <div className="flex-1 lg:max-h-[calc(100dvh-410px)] lg:overflow-y-auto">
+                {cart.length > 0 ? (
+                    <ul className="divide-y divide-slate-200 dark:divide-neutral-800">
+                        {cart.map((item) => (
                             <PosCartItemRow
                                 key={item.id}
                                 item={item}
+                                totalProductBaseQtyNeeded={
+                                    baseQtyNeededByProduct[item.product_id] ??
+                                    item.qty * item.multiplier
+                                }
                                 onUpdateQty={onUpdateQty}
                                 onChangeUnit={onChangeUnit}
                                 onRemove={onRemove}
                             />
-                        ))
-                    ) : (
-                        <div className="flex flex-col items-center justify-center p-12 text-center text-slate-400 dark:text-neutral-500">
-                            <ShoppingCart className="size-10 stroke-[1.25] text-slate-300 dark:text-neutral-600 mb-2" />
-                            <p className="text-xs font-semibold text-slate-600 dark:text-neutral-300">
-                                Keranjang Belanja Kosong
-                            </p>
-                            <p className="text-[11px] text-slate-400 mt-0.5">
-                                Scan barcode fisik atau klik obat pada katalog di sebelah kiri.
-                            </p>
-                        </div>
-                    )}
-                </div>
-
-                {/* Calculation Summary & Checkout Action */}
-                {cart.length > 0 && (
-                    <div className="pt-3 border-t border-slate-100 dark:border-neutral-800 space-y-2.5">
-                        <div className="space-y-1.5 text-xs text-slate-600 dark:text-neutral-400">
-                            <div className="flex justify-between">
-                                <span>Subtotal:</span>
-                                <span className="font-mono font-medium">{formatCurrency(subtotal)}</span>
-                            </div>
-                            {effectiveTaxRate > 0 && (
-                                <div className="flex justify-between text-teal-700 dark:text-teal-400">
-                                    <span>PPN ({effectiveTaxRate}%):</span>
-                                    <span className="font-mono font-bold">+{formatCurrency(taxAmount)}</span>
-                                </div>
-                            )}
-                            <div className="pt-2 border-t border-slate-200 dark:border-neutral-700 flex justify-between text-base font-bold text-slate-900 dark:text-white">
-                                <span>Total Tagihan:</span>
-                                <span className="font-mono text-primary">{formatCurrency(grandTotal)}</span>
-                            </div>
-                        </div>
-
-                        {isAnyItemOutOfStock && (
-                            <div className="p-2 rounded-lg bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900 text-red-600 dark:text-red-400 text-xs flex items-center gap-1.5 font-medium">
-                                <AlertTriangle className="size-4 shrink-0" />
-                                <span>Stok tidak mencukupi untuk beberapa item di keranjang.</span>
-                            </div>
-                        )}
-
-                        <Button
-                            type="button"
-                            disabled={isAnyItemOutOfStock || cart.length === 0}
-                            onClick={onOpenCheckout}
-                            className="w-full bg-primary hover:bg-primary/90 text-white font-bold text-sm h-11 rounded-xl gap-2 cursor-pointer shadow-sm disabled:opacity-50"
-                        >
-                            <CreditCard className="size-4" />
-                            <span>Proses Pembayaran (Bayar)</span>
-                        </Button>
+                        ))}
+                    </ul>
+                ) : (
+                    <div className="flex flex-col items-center justify-center px-6 py-14 text-center">
+                        <ShoppingCart
+                            aria-hidden="true"
+                            className="mb-3 size-9 text-slate-400 dark:text-neutral-500"
+                        />
+                        <p className="text-sm font-semibold text-slate-900 dark:text-white">
+                            Keranjang Masih Kosong
+                        </p>
+                        <p className="mt-1 max-w-xs text-xs leading-relaxed text-slate-600 dark:text-neutral-400">
+                            Pindai barcode obat dengan tombol F2 atau pilih obat dari katalog untuk memulai transaksi.
+                        </p>
                     </div>
                 )}
-            </CardContent>
-        </Card>
+            </div>
+
+            <div className="space-y-3 border-t border-slate-200 bg-slate-50/90 p-4 dark:border-neutral-800 dark:bg-neutral-950">
+                <dl className="space-y-1.5 text-xs">
+                    <div className="flex items-center justify-between text-slate-700 dark:text-neutral-300">
+                        <dt>Subtotal</dt>
+                        <dd className="font-mono font-semibold tabular-nums">
+                            {formatCurrency(subtotal)}
+                        </dd>
+                    </div>
+
+                    {effectiveTaxRate > 0 && (
+                        <div className="flex items-center justify-between text-teal-800 dark:text-teal-300">
+                            <dt>PPN ({effectiveTaxRate}%)</dt>
+                            <dd className="font-mono font-semibold tabular-nums">
+                                +{formatCurrency(taxAmount)}
+                            </dd>
+                        </div>
+                    )}
+
+                    <div className="flex items-baseline justify-between border-t border-slate-200 pt-2.5 dark:border-neutral-800">
+                        <dt className="text-sm font-bold text-slate-900 dark:text-white">
+                            Total Tagihan
+                        </dt>
+                        <dd className="font-mono text-xl font-bold tabular-nums text-teal-800 dark:text-teal-300">
+                            {formatCurrency(grandTotal)}
+                        </dd>
+                    </div>
+                </dl>
+
+                {isAnyItemOutOfStock && (
+                    <div
+                        role="alert"
+                        className="flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-red-800 dark:border-red-900 dark:bg-red-950/60 dark:text-red-200"
+                    >
+                        <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+                        <span>
+                            Stok tidak mencukupi untuk salah satu item. Kurangi jumlah atau ganti satuan terlebih dahulu.
+                        </span>
+                    </div>
+                )}
+
+                <Button
+                    type="button"
+                    disabled={isAnyItemOutOfStock || cart.length === 0}
+                    onClick={onOpenCheckout}
+                    className="h-12 w-full rounded-lg bg-teal-700 text-sm font-semibold text-white hover:bg-teal-800 active:bg-teal-900 focus-visible:ring-2 focus-visible:ring-teal-700 focus-visible:ring-offset-2 disabled:opacity-50 dark:bg-teal-500 dark:text-slate-950 dark:hover:bg-teal-400 dark:active:bg-teal-300"
+                >
+                    <CreditCard className="size-4" aria-hidden="true" />
+                    <span>Proses Pembayaran</span>
+                    <kbd className="ml-auto hidden rounded bg-teal-800/80 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-teal-100 dark:bg-teal-700 dark:text-teal-50 sm:inline-block">
+                        F8
+                    </kbd>
+                </Button>
+            </div>
+        </section>
     );
 }

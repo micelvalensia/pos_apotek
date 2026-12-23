@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import {
     Dialog,
     DialogContent,
+    DialogDescription,
     DialogFooter,
     DialogHeader,
     DialogTitle,
@@ -32,128 +33,125 @@ export function PosReceiptModal({
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent className="sm:max-w-[420px] max-h-[90vh] overflow-y-auto">
+            <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-[420px]">
                 <DialogHeader className="text-center sm:text-center">
-                    <div className="mx-auto flex size-10 items-center justify-center rounded-full bg-emerald-100 text-emerald-600 dark:bg-emerald-950/50 dark:text-emerald-400 mb-1">
-                        <CheckCircle2 className="size-6" />
+                    <div className="mx-auto mb-1 flex size-10 items-center justify-center rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200">
+                        <CheckCircle2 className="size-6" aria-hidden="true" />
                     </div>
                     <DialogTitle className="text-base font-bold text-slate-900 dark:text-white">
-                        Pembayaran Berhasil!
+                        Transaksi Berhasil
                     </DialogTitle>
+                    <DialogDescription className="text-xs text-slate-600 dark:text-neutral-400">
+                        Struk pembayaran siap dicetak untuk pelanggan.
+                    </DialogDescription>
                 </DialogHeader>
 
-                {/* Realistic Thermal Receipt Paper Container */}
                 <div
                     id="printable-receipt"
-                    className="rounded-xl border border-slate-200 bg-slate-50/70 p-4 font-mono text-xs text-slate-800 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-200 space-y-2.5 shadow-inner"
+                    className="space-y-2.5 rounded-xl border border-slate-200 bg-slate-50 p-4 font-mono text-xs text-slate-900 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-100"
                 >
-                    {/* Header Store Info */}
-                    <div className="text-center space-y-0.5">
-                        <p className="font-extrabold text-sm uppercase tracking-wide text-slate-900 dark:text-white">
+                    <div className="space-y-0.5 text-center">
+                        <p className="text-sm font-bold uppercase tracking-wide text-slate-900 dark:text-white">
                             {receipt.store.name}
                         </p>
-                        <p className="text-[11px] text-slate-500 leading-tight">
+                        <p className="text-[11px] leading-snug text-slate-600 dark:text-neutral-300">
                             {receipt.store.address}
                         </p>
-                        <p className="text-[11px] text-slate-500">
+                        <p className="text-[11px] text-slate-600 dark:text-neutral-300">
                             Telp: {receipt.store.phone}
                         </p>
                     </div>
 
-                    <div className="border-t border-dashed border-slate-300 dark:border-neutral-700 my-2" />
+                    <div className="my-2 border-t border-dashed border-slate-300 dark:border-neutral-700" />
 
-                    {/* Metadata */}
-                    <div className="text-[11px] space-y-0.5 text-slate-600 dark:text-neutral-300">
-                        <div className="flex justify-between">
-                            <span>No. Nota:</span>
-                            <span className="font-bold text-slate-800 dark:text-white">
+                    <dl className="space-y-1 text-[11px] text-slate-700 dark:text-neutral-300">
+                        <div className="flex justify-between gap-2">
+                            <dt>No. Nota</dt>
+                            <dd className="font-bold text-slate-900 dark:text-white">
                                 {receipt.invoice_number}
-                            </span>
+                            </dd>
                         </div>
-                        <div className="flex justify-between">
-                            <span>Waktu:</span>
-                            <span>{receipt.date}</span>
+                        <div className="flex justify-between gap-2">
+                            <dt>Waktu</dt>
+                            <dd>{receipt.date}</dd>
                         </div>
-                        <div className="flex justify-between">
-                            <span>Kasir:</span>
-                            <span>{receipt.cashier_name}</span>
+                        <div className="flex justify-between gap-2">
+                            <dt>Kasir</dt>
+                            <dd>{receipt.cashier_name}</dd>
                         </div>
-                        <div className="flex justify-between">
-                            <span>Metode:</span>
-                            <span className="font-bold uppercase">{receipt.payment_method}</span>
+                        <div className="flex justify-between gap-2">
+                            <dt>Metode</dt>
+                            <dd className="font-bold uppercase">{receipt.payment_method}</dd>
                         </div>
-                    </div>
+                    </dl>
 
-                    <div className="border-t border-dashed border-slate-300 dark:border-neutral-700 my-2" />
+                    <div className="my-2 border-t border-dashed border-slate-300 dark:border-neutral-700" />
 
-                    {/* Item List */}
-                    <div className="space-y-1.5 py-0.5">
+                    <ul className="space-y-2 py-0.5">
                         {receipt.items.map((item, idx) => (
-                            <div key={idx} className="space-y-0.5">
-                                <p className="font-bold text-slate-900 dark:text-white truncate">
+                            <li key={`${item.product_id}-${item.unit_id}-${idx}`} className="space-y-0.5">
+                                <p className="font-bold text-slate-900 dark:text-white">
                                     {item.product_name}
                                 </p>
-                                <div className="flex justify-between text-[11px] text-slate-600 dark:text-neutral-300">
+                                <div className="flex justify-between gap-2 text-[11px] text-slate-700 dark:text-neutral-300">
                                     <span>
                                         {item.qty} {item.unit_name} x {formatCurrency(item.unit_price)}
                                     </span>
-                                    <span className="font-bold">
+                                    <span className="font-bold tabular-nums text-slate-900 dark:text-white">
                                         {formatCurrency(item.total_price)}
                                     </span>
                                 </div>
-                            </div>
+                            </li>
                         ))}
-                    </div>
+                    </ul>
 
-                    <div className="border-t border-dashed border-slate-300 dark:border-neutral-700 my-2" />
+                    <div className="my-2 border-t border-dashed border-slate-300 dark:border-neutral-700" />
 
-                    {/* Totals */}
-                    <div className="space-y-1 text-[11px]">
-                        <div className="flex justify-between text-slate-600 dark:text-neutral-400">
-                            <span>Subtotal:</span>
-                            <span>{formatCurrency(receipt.subtotal)}</span>
+                    <dl className="space-y-1 text-[11px]">
+                        <div className="flex justify-between gap-2 text-slate-700 dark:text-neutral-300">
+                            <dt>Subtotal</dt>
+                            <dd className="tabular-nums">{formatCurrency(receipt.subtotal)}</dd>
                         </div>
 
                         {receipt.tax_percentage > 0 && (
-                            <div className="flex justify-between text-slate-600 dark:text-neutral-400">
-                                <span>PPN ({receipt.tax_percentage}%):</span>
-                                <span>+{formatCurrency(receipt.tax_amount)}</span>
+                            <div className="flex justify-between gap-2 text-slate-700 dark:text-neutral-300">
+                                <dt>PPN ({receipt.tax_percentage}%)</dt>
+                                <dd className="tabular-nums">+{formatCurrency(receipt.tax_amount)}</dd>
                             </div>
                         )}
 
-                        <div className="flex justify-between font-bold text-xs pt-1 border-t border-slate-200 dark:border-neutral-700 text-slate-900 dark:text-white">
-                            <span>TOTAL:</span>
-                            <span>{formatCurrency(receipt.grand_total)}</span>
+                        <div className="flex justify-between gap-2 border-t border-slate-300 pt-1.5 text-xs font-bold text-slate-900 dark:border-neutral-700 dark:text-white">
+                            <dt>TOTAL</dt>
+                            <dd className="tabular-nums">{formatCurrency(receipt.grand_total)}</dd>
                         </div>
 
-                        <div className="flex justify-between text-slate-600 dark:text-neutral-400 pt-0.5">
-                            <span>Bayar ({receipt.payment_method}):</span>
-                            <span>{formatCurrency(receipt.paid_amount)}</span>
+                        <div className="flex justify-between gap-2 pt-0.5 text-slate-700 dark:text-neutral-300">
+                            <dt>Bayar ({receipt.payment_method})</dt>
+                            <dd className="tabular-nums">{formatCurrency(receipt.paid_amount)}</dd>
                         </div>
 
-                        <div className="flex justify-between font-bold text-emerald-600 dark:text-emerald-400">
-                            <span>Kembalian:</span>
-                            <span>{formatCurrency(receipt.change_amount)}</span>
+                        <div className="flex justify-between gap-2 font-bold text-emerald-800 dark:text-emerald-300">
+                            <dt>Kembalian</dt>
+                            <dd className="tabular-nums">{formatCurrency(receipt.change_amount)}</dd>
                         </div>
-                    </div>
+                    </dl>
 
-                    <div className="border-t border-dashed border-slate-300 dark:border-neutral-700 my-2" />
+                    <div className="my-2 border-t border-dashed border-slate-300 dark:border-neutral-700" />
 
-                    {/* Footer Message */}
-                    <div className="text-center text-[10px] text-slate-500 italic pt-1">
-                        "{receipt.store.receipt_footer}"
-                    </div>
+                    <p className="pt-1 text-center text-[11px] italic text-slate-600 dark:text-neutral-300">
+                        &ldquo;{receipt.store.receipt_footer}&rdquo;
+                    </p>
                 </div>
 
-                <DialogFooter className="gap-2 sm:gap-0 pt-2 flex-row">
+                <DialogFooter className="flex-row gap-2 pt-2">
                     <Button
                         type="button"
                         variant="outline"
                         onClick={handlePrint}
-                        className="flex-1 text-xs gap-1.5 h-9"
+                        className="h-11 flex-1 rounded-lg border-slate-300 text-xs font-semibold text-slate-800 dark:border-neutral-700 dark:text-neutral-200"
                     >
-                        <Printer className="size-4" />
-                        Cetak Struk
+                        <Printer className="size-4" aria-hidden="true" />
+                        <span>Cetak Struk</span>
                     </Button>
                     <Button
                         type="button"
@@ -161,10 +159,10 @@ export function PosReceiptModal({
                             onOpenChange(false);
                             onNewTransaction();
                         }}
-                        className="flex-1 bg-primary hover:bg-primary/90 text-white text-xs gap-1.5 h-9 font-bold"
+                        className="h-11 flex-1 rounded-lg bg-teal-700 text-xs font-semibold text-white hover:bg-teal-800 dark:bg-teal-500 dark:text-slate-950 dark:hover:bg-teal-400"
                     >
-                        <RotateCcw className="size-4" />
-                        Transaksi Baru
+                        <RotateCcw className="size-4" aria-hidden="true" />
+                        <span>Transaksi Baru</span>
                     </Button>
                 </DialogFooter>
             </DialogContent>

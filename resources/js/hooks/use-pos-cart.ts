@@ -97,9 +97,26 @@ export function usePosCart({ taxPercentage, isTaxActive }: UsePosCartOptions) {
     const taxAmount = (subtotal * effectiveTaxRate) / 100;
     const grandTotal = subtotal + taxAmount;
 
-    const isAnyItemOutOfStock = React.useMemo(() => {
-        return cart.some((item) => item.qty * item.multiplier > item.available_stock);
+    // Aggregate base-unit demand per product so multi-unit rows of the same medicine cannot exceed batch stock.
+    const baseQtyNeededByProduct = React.useMemo(() => {
+        return cart.reduce<Record<number, number>>((acc, item) => {
+            acc[item.product_id] = (acc[item.product_id] ?? 0) + item.qty * item.multiplier;
+            return acc;
+        }, {});
     }, [cart]);
+
+    const cartQtyByProduct = React.useMemo(() => {
+        return cart.reduce<Record<number, number>>((acc, item) => {
+            acc[item.product_id] = (acc[item.product_id] ?? 0) + item.qty;
+            return acc;
+        }, {});
+    }, [cart]);
+
+    const isAnyItemOutOfStock = React.useMemo(() => {
+        return cart.some(
+            (item) => (baseQtyNeededByProduct[item.product_id] ?? 0) > item.available_stock,
+        );
+    }, [cart, baseQtyNeededByProduct]);
 
     const totalItemsCount = React.useMemo(() => {
         return cart.reduce((sum, item) => sum + item.qty, 0);
@@ -116,6 +133,8 @@ export function usePosCart({ taxPercentage, isTaxActive }: UsePosCartOptions) {
         taxAmount,
         effectiveTaxRate,
         grandTotal,
+        baseQtyNeededByProduct,
+        cartQtyByProduct,
         isAnyItemOutOfStock,
         totalItemsCount,
     };

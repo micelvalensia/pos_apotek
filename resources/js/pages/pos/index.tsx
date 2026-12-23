@@ -1,33 +1,26 @@
 import * as React from 'react';
-import { Head, usePage } from '@inertiajs/react';
-import {
-    Activity,
-    Calendar,
-    Coins,
-    DollarSign,
-    QrCode,
-    Receipt,
-    RotateCcw,
-    ScanBarcode,
-    ShoppingCart,
-    TrendingUp,
-    User as UserIcon,
-} from 'lucide-react';
+import { Head, router, usePage } from '@inertiajs/react';
+import { Calendar, ShoppingCart, User as UserIcon } from 'lucide-react';
 import { toast } from 'sonner';
-import { Button } from '@/components/ui/button';
-import { PosBarcodeScanner } from '@/components/pos/pos-barcode-scanner';
+import {
+    PosBarcodeScanner,
+    type BarcodeScanFeedback,
+} from '@/components/pos/pos-barcode-scanner';
 import { PosCartPanel } from '@/components/pos/pos-cart-panel';
 import { PosCatalogGrid } from '@/components/pos/pos-catalog-grid';
 import { PosCheckoutModal } from '@/components/pos/pos-checkout-modal';
 import { PosReceiptModal } from '@/components/pos/pos-receipt-modal';
+import { Button } from '@/components/ui/button';
 import { usePosCart } from '@/hooks/use-pos-cart';
-import { formatCurrency } from '@/lib/utils';
+import { cn, formatCurrency } from '@/lib/utils';
 import type {
     PosProduct,
     SaleReceipt,
     StoreSettings,
     TaxSettings,
 } from '@/types';
+
+type MobilePosTab = 'catalog' | 'cart';
 
 interface PosIndexProps {
     catalog: PosProduct[];
@@ -43,6 +36,14 @@ export default function PosIndex({ catalog, store, tax }: PosIndexProps) {
     const [checkoutModalOpen, setCheckoutModalOpen] = React.useState(false);
     const [receiptModalOpen, setReceiptModalOpen] = React.useState(false);
     const [activeReceipt, setActiveReceipt] = React.useState<SaleReceipt | null>(null);
+    const [mobileTab, setMobileTab] = React.useState<MobilePosTab>('catalog');
+    const [isScanningBarcode, setIsScanningBarcode] = React.useState(false);
+    const [scanFeedback, setScanFeedback] = React.useState<BarcodeScanFeedback | null>(null);
+    const feedbackTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
+
+    const isAdmin = auth?.user?.role?.name === 'admin';
+    const isTaxEnabled = Boolean(tax.tax_is_active ?? tax.is_active);
+    const taxRate = Number(tax.tax_percentage ?? tax.percentage ?? 0);
 
     const {
         cart,
@@ -55,33 +56,82 @@ export default function PosIndex({ catalog, store, tax }: PosIndexProps) {
         taxAmount,
         effectiveTaxRate,
         grandTotal,
+        baseQtyNeededByProduct,
+        cartQtyByProduct,
         isAnyItemOutOfStock,
         totalItemsCount,
     } = usePosCart({
-        taxPercentage: Number(tax.tax_percentage ?? tax.percentage ?? 0),
-        isTaxActive: Boolean(tax.tax_is_active ?? tax.is_active),
+        taxPercentage: taxRate,
+        isTaxActive: isTaxEnabled,
     });
 
-    const handleScanBarcode = async (code: string) => {
-        try {
-            const res = await fetch(`/pos/barcode-lookup?barcode=${encodeURIComponent(code)}`);
-            const data = await res.json();
-            if (data.found && data.product) {
-                addToCart(data.product);
-                toast.success(`Berhasil menambahkan ${data.product.name} ke keranjang!`);
-            } else {
-                toast.error(`Obat dengan barcode ${code} tidak ditemukan.`);
+    const showScanFeedback = React.useCallback((next: BarcodeScanFeedback) => {
+        setScanFeedback(next);
+        if (feedbackTimerRef.current) clearTimeout(feedbackTimerRef.current);
+        feedbackTimerRef.current = setTimeout(() => {
+            setScanFeedback(null);
+        }, 4000);
+    }, []);
+
+    React.useEffect(() => {
+        return () => {
+            if (feedbackTimerRef.current) clearTimeout(feedbackTimerRef.current);
+        };
+    }, []);
+
+    React.useEffect(() => {
+        const handleCheckoutShortcut = (e: KeyboardEvent) => {
+            if (e.key !== 'F8') return;
+            if (document.querySelector('[role="dialog"]')) return;
+            if (cart.length === 0 || isAnyItemOutOfStock) return;
+            e.preventDefault();
+            setCheckoutModalOpen(true);
+        };
+
+        window.addEventListener('keydown', handleCheckoutShortcut);
+        return () => window.removeEventListener('keydown', handleCheckoutShortcut);
+    }, [cart.length, isAnyItemOutOfStock]);
+
+    const handleScanBarcode = React.useCallback(
+        async (code: string) => {
+            setIsScanningBarcode(true);
+            try {
+                const res = await fetch(
+                    `/pos/barcode-lookup?barcode=${encodeURIComponent(code)}`,
+                );
+                if (!res.ok) {
+                    throw new Error('Barcode lookup failed');
+                }
+                const data = await res.json();
+                if (data.found && data.product) {
+                    addToCart(data.product);
+                    const message = `${data.product.name} masuk ke keranjang.`;
+                    showScanFeedback({ type: 'success', message });
+                    toast.success(message);
+                } else {
+                    const message = `Obat dengan barcode ${code} tidak ditemukan.`;
+                    showScanFeedback({ type: 'error', message });
+                    toast.error(message);
+                }
+            } catch {
+                const message = 'Gagal menghubungi server untuk pencarian barcode.';
+                showScanFeedback({ type: 'error', message });
+                toast.error(message);
+            } finally {
+                setIsScanningBarcode(false);
             }
-        } catch {
-            toast.error('Gagal memproses pencarian barcode.');
-        }
-    };
+        },
+        [addToCart, showScanFeedback],
+    );
 
     const handleCheckoutSuccess = (receipt: SaleReceipt) => {
         setActiveReceipt(receipt);
         setCheckoutModalOpen(false);
         setReceiptModalOpen(true);
         clearCart();
+        setMobileTab('catalog');
+        // Refresh available_stock from server batches right after FEFO deduction.
+        router.reload({ only: ['catalog'] });
     };
 
     const handleNewTransaction = () => {
@@ -89,65 +139,134 @@ export default function PosIndex({ catalog, store, tax }: PosIndexProps) {
         setActiveReceipt(null);
     };
 
-    const todayFormatted = new Date().toLocaleDateString('id-ID', {
-        weekday: 'long',
-        day: 'numeric',
-        month: 'long',
-        year: 'numeric',
-    });
+    const todayFormatted = React.useMemo(
+        () =>
+            new Date().toLocaleDateString('id-ID', {
+                weekday: 'long',
+                day: 'numeric',
+                month: 'long',
+                year: 'numeric',
+            }),
+        [],
+    );
+
+    const showMobileCartBar = totalItemsCount > 0 && mobileTab === 'catalog';
 
     return (
         <>
-            <Head title="Kasir Penjualan POS - POS Apotek" />
+            <Head title="POS Kasir - POS Apotek" />
 
-            <div className="space-y-4">
-                {/* Header Bar */}
-                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 bg-white dark:bg-neutral-900 p-4 rounded-xl border border-slate-200/80 dark:border-neutral-800 shadow-xs">
-                    <div className="flex items-center gap-3">
-                        <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-teal-50 text-primary dark:bg-teal-950/50 dark:text-teal-400 border border-teal-100 dark:border-teal-900/50">
-                            <ShoppingCart className="size-5" />
+            <div className={cn('space-y-4', showMobileCartBar && 'pb-24 lg:pb-0')}>
+                <header className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3.5 dark:border-neutral-800 dark:bg-neutral-900 sm:flex-row sm:items-center sm:justify-between">
+                    <div className="flex items-start gap-3">
+                        <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-teal-700 text-white dark:bg-teal-500 dark:text-slate-950">
+                            <ShoppingCart className="size-5" aria-hidden="true" />
                         </div>
-                        <div>
-                            <h1 className="text-base font-bold text-slate-900 dark:text-white">
-                                {store.name || 'Apotek Medika Sehat'} — Layar Kasir
+                        <div className="min-w-0">
+                            <h1 className="text-base font-bold leading-snug text-slate-900 dark:text-white sm:text-lg">
+                                POS Kasir: {store.name || 'Apotek Medika Sehat'}
                             </h1>
-                            <p className="text-xs text-slate-400 flex items-center gap-1.5 mt-0.5">
-                                <Calendar className="size-3.5" />
-                                <span>{todayFormatted}</span>
-                                <span>•</span>
-                                <UserIcon className="size-3.5" />
-                                <span>Petugas: {auth?.user?.name || 'Kasir'}</span>
-                            </p>
+                            <div className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-600 dark:text-neutral-300">
+                                <span className="inline-flex items-center gap-1.5">
+                                    <Calendar className="size-3.5 shrink-0" aria-hidden="true" />
+                                    <span>{todayFormatted}</span>
+                                </span>
+                                <span className="inline-flex items-center gap-1.5">
+                                    <UserIcon className="size-3.5 shrink-0" aria-hidden="true" />
+                                    <span>Petugas: {auth?.user?.name || 'Kasir'}</span>
+                                </span>
+                            </div>
                         </div>
                     </div>
 
-                    <div className="flex items-center gap-2">
-                        {tax.tax_is_active || tax.is_active ? (
-                            <span className="text-[11px] font-mono bg-teal-50 dark:bg-teal-950/50 text-teal-700 dark:text-teal-300 border border-teal-200 dark:border-teal-800 px-2.5 py-1 rounded-lg font-semibold">
-                                PPN Aktif: {tax.tax_percentage ?? tax.percentage}%
+                    <div className="flex items-center gap-2 self-start sm:self-center">
+                        {isTaxEnabled ? (
+                            <span className="rounded-md border border-teal-200 bg-teal-50 px-2.5 py-1 font-mono text-xs font-semibold text-teal-800 dark:border-teal-900 dark:bg-teal-950 dark:text-teal-200">
+                                PPN Aktif: {taxRate}%
                             </span>
                         ) : (
-                            <span className="text-[11px] font-mono bg-slate-100 dark:bg-neutral-800 text-slate-500 px-2.5 py-1 rounded-lg font-semibold">
+                            <span className="rounded-md border border-slate-300 bg-slate-100 px-2.5 py-1 font-mono text-xs font-semibold text-slate-700 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-200">
                                 PPN Non-Aktif (0%)
                             </span>
                         )}
                     </div>
+                </header>
+
+                <div
+                    role="tablist"
+                    aria-label="Tampilan kasir seluler"
+                    className="grid grid-cols-2 gap-1.5 rounded-xl border border-slate-200 bg-white p-1.5 dark:border-neutral-800 dark:bg-neutral-900 lg:hidden"
+                >
+                    <button
+                        type="button"
+                        role="tab"
+                        id="pos-tab-catalog"
+                        aria-selected={mobileTab === 'catalog'}
+                        aria-controls="pos-panel-catalog"
+                        onClick={() => setMobileTab('catalog')}
+                        className={cn(
+                            'min-h-11 rounded-lg px-3 text-xs font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-teal-700',
+                            mobileTab === 'catalog'
+                                ? 'bg-teal-700 text-white dark:bg-teal-500 dark:text-slate-950'
+                                : 'text-slate-700 hover:bg-slate-100 dark:text-neutral-200 dark:hover:bg-neutral-800',
+                        )}
+                    >
+                        Katalog Obat ({catalog.length})
+                    </button>
+                    <button
+                        type="button"
+                        role="tab"
+                        id="pos-tab-cart"
+                        aria-selected={mobileTab === 'cart'}
+                        aria-controls="pos-panel-cart"
+                        onClick={() => setMobileTab('cart')}
+                        className={cn(
+                            'min-h-11 rounded-lg px-3 text-xs font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-teal-700',
+                            mobileTab === 'cart'
+                                ? 'bg-teal-700 text-white dark:bg-teal-500 dark:text-slate-950'
+                                : 'text-slate-700 hover:bg-slate-100 dark:text-neutral-200 dark:hover:bg-neutral-800',
+                        )}
+                    >
+                        Keranjang ({totalItemsCount})
+                    </button>
                 </div>
 
-                {/* Barcode Scanner Bar */}
-                <PosBarcodeScanner onScan={handleScanBarcode} />
-
-                {/* Split Main Screen: Left Catalog & Right Cart */}
-                <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-                    {/* Left: Product Catalog (7 cols) */}
-                    <div className="lg:col-span-7">
-                        <PosCatalogGrid catalog={catalog} onAddToCart={addToCart} />
+                <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-12">
+                    <div
+                        id="pos-panel-catalog"
+                        role="tabpanel"
+                        aria-labelledby="pos-tab-catalog"
+                        className={cn(
+                            'space-y-4 lg:col-span-7',
+                            mobileTab !== 'catalog' && 'hidden lg:block',
+                        )}
+                    >
+                        <PosBarcodeScanner
+                            onScan={handleScanBarcode}
+                            isLoading={isScanningBarcode}
+                            feedback={scanFeedback}
+                            onClearFeedback={() => setScanFeedback(null)}
+                        />
+                        <PosCatalogGrid
+                            catalog={catalog}
+                            cartQtyByProduct={cartQtyByProduct}
+                            canManageInventory={isAdmin}
+                            onAddToCart={addToCart}
+                        />
                     </div>
 
-                    {/* Right: Cart & Calculation Panel (5 cols) */}
-                    <div id="pos-cart-panel" className="lg:col-span-5 sticky top-4">
+                    <div
+                        id="pos-panel-cart"
+                        role="tabpanel"
+                        aria-labelledby="pos-tab-cart"
+                        className={cn(
+                            'lg:sticky lg:top-4 lg:col-span-5',
+                            mobileTab !== 'cart' && 'hidden lg:block',
+                        )}
+                    >
                         <PosCartPanel
                             cart={cart}
+                            baseQtyNeededByProduct={baseQtyNeededByProduct}
                             subtotal={subtotal}
                             taxAmount={taxAmount}
                             effectiveTaxRate={effectiveTaxRate}
@@ -163,58 +282,41 @@ export default function PosIndex({ catalog, store, tax }: PosIndexProps) {
                     </div>
                 </div>
 
-                {/* Mobile Floating Cart Summary Bar */}
-                {totalItemsCount > 0 && (
-                    <div className="lg:hidden fixed bottom-20 inset-x-3 z-30 animate-in slide-in-from-bottom-4 duration-200">
-                        <div className="flex items-center justify-between gap-3 bg-slate-900/95 dark:bg-neutral-800/95 backdrop-blur-md text-white p-2.5 px-3.5 rounded-2xl shadow-xl border border-slate-700/50">
-                            <div className="flex items-center gap-2.5 min-w-0">
-                                <div className="relative flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary text-white shadow-xs">
-                                    <ShoppingCart className="size-4" />
-                                    <span
-                                        key={totalItemsCount}
-                                        className="absolute -top-1.5 -right-1.5 flex size-5 items-center justify-center rounded-full bg-emerald-500 text-[10px] font-bold text-white shadow-xs animate-in zoom-in-75 duration-150"
-                                    >
-                                        {totalItemsCount}
-                                    </span>
-                                </div>
-                                <div className="min-w-0">
-                                    <p className="text-[10px] text-slate-400 leading-tight">Keranjang Belanja</p>
-                                    <p className="font-mono text-xs font-bold text-white truncate">
-                                        {formatCurrency(grandTotal)}
-                                    </p>
-                                </div>
+                {showMobileCartBar && (
+                    <div className="fixed inset-x-3 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-30 md:bottom-4 lg:hidden">
+                        <div className="flex items-center justify-between gap-3 rounded-xl border border-teal-800 bg-slate-900 px-3.5 py-2.5 text-white shadow-md dark:border-neutral-700 dark:bg-neutral-800">
+                            <div className="min-w-0">
+                                <p className="text-xs text-slate-300">
+                                    Keranjang ({totalItemsCount} item)
+                                </p>
+                                <p className="truncate font-mono text-sm font-bold tabular-nums text-white">
+                                    {formatCurrency(grandTotal)}
+                                </p>
                             </div>
 
                             <Button
                                 type="button"
-                                size="sm"
-                                onClick={() => {
-                                    const cartElem = document.getElementById('pos-cart-panel');
-                                    if (cartElem) {
-                                        cartElem.scrollIntoView({ behavior: 'smooth' });
-                                    }
-                                }}
-                                className="bg-primary hover:bg-primary/90 text-white text-xs font-semibold h-8 px-3 rounded-xl shadow-xs shrink-0 cursor-pointer active:scale-95 transition-transform"
+                                onClick={() => setMobileTab('cart')}
+                                className="h-11 shrink-0 rounded-lg bg-teal-500 px-4 text-xs font-bold text-slate-950 hover:bg-teal-400 active:bg-teal-300 focus-visible:ring-2 focus-visible:ring-teal-300 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-900"
                             >
-                                Lihat Keranjang ↓
+                                Buka Keranjang
                             </Button>
                         </div>
                     </div>
                 )}
             </div>
 
-            {/* Payment / Checkout Modal */}
             <PosCheckoutModal
                 open={checkoutModalOpen}
                 onOpenChange={setCheckoutModalOpen}
                 cart={cart}
+                store={store}
                 subtotal={subtotal}
-                taxPercentage={Number(tax.tax_percentage ?? tax.percentage ?? 0)}
-                isTaxActive={Boolean(tax.tax_is_active ?? tax.is_active)}
+                taxPercentage={taxRate}
+                isTaxActive={isTaxEnabled}
                 onCheckoutSuccess={handleCheckoutSuccess}
             />
 
-            {/* Thermal Print Receipt Modal */}
             <PosReceiptModal
                 open={receiptModalOpen}
                 onOpenChange={setReceiptModalOpen}

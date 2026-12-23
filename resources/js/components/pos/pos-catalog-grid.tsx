@@ -1,28 +1,40 @@
 import * as React from 'react';
-import {
-    Boxes,
-    Check,
-    Package,
-    Plus,
-    Search,
-    X,
-} from 'lucide-react';
-import { Badge } from '@/components/ui/badge';
+import { Link } from '@inertiajs/react';
+import { Package, Search, X } from 'lucide-react';
+import { PosCatalogProductCard } from '@/components/pos/pos-catalog-product-card';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
-import { cn, formatCurrency } from '@/lib/utils';
+import { cn } from '@/lib/utils';
 import type { PosProduct, PosProductUnit } from '@/types';
+
+type StockFilter = 'all' | 'available' | 'low';
 
 interface PosCatalogGridProps {
     catalog: PosProduct[];
+    cartQtyByProduct: Record<number, number>;
+    canManageInventory?: boolean;
     onAddToCart: (product: PosProduct, unit?: PosProductUnit) => void;
 }
 
-export function PosCatalogGrid({ catalog, onAddToCart }: PosCatalogGridProps) {
+const LOW_STOCK_THRESHOLD = 10;
+
+const STOCK_FILTERS: Array<{ value: StockFilter; label: string }> = [
+    { value: 'all', label: 'Semua' },
+    { value: 'available', label: 'Stok Aman' },
+    { value: 'low', label: 'Stok Tipis' },
+];
+
+export function PosCatalogGrid({
+    catalog,
+    cartQtyByProduct,
+    canManageInventory = false,
+    onAddToCart,
+}: PosCatalogGridProps) {
     const [search, setSearch] = React.useState('');
+    const [stockFilter, setStockFilter] = React.useState<StockFilter>('all');
     const [addedId, setAddedId] = React.useState<number | null>(null);
-    const timeoutRef = React.useRef<NodeJS.Timeout | null>(null);
+    const searchInputRef = React.useRef<HTMLInputElement>(null);
+    const timeoutRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
 
     const handleAddToCart = (product: PosProduct, unit?: PosProductUnit) => {
         onAddToCart(product, unit);
@@ -39,132 +51,190 @@ export function PosCatalogGrid({ catalog, onAddToCart }: PosCatalogGridProps) {
         };
     }, []);
 
+    React.useEffect(() => {
+        const handleSlashShortcut = (e: KeyboardEvent) => {
+            if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey) return;
+            const target = e.target as HTMLElement | null;
+            if (
+                target &&
+                (target.tagName === 'INPUT' ||
+                    target.tagName === 'TEXTAREA' ||
+                    target.isContentEditable)
+            ) {
+                return;
+            }
+            if (document.querySelector('[role="dialog"]')) return;
+            e.preventDefault();
+            searchInputRef.current?.focus();
+        };
+
+        window.addEventListener('keydown', handleSlashShortcut);
+        return () => window.removeEventListener('keydown', handleSlashShortcut);
+    }, []);
+
     const filteredCatalog = React.useMemo(() => {
-        if (!search.trim()) return catalog;
-        const q = search.toLowerCase();
-        return catalog.filter(
-            (p) =>
-                p.name.toLowerCase().includes(q) ||
-                (p.barcode && p.barcode.toLowerCase().includes(q))
-        );
-    }, [catalog, search]);
+        const query = search.trim().toLowerCase();
+        return catalog.filter((product) => {
+            const matchesQuery =
+                !query ||
+                product.name.toLowerCase().includes(query) ||
+                Boolean(product.barcode && product.barcode.toLowerCase().includes(query));
+
+            if (!matchesQuery) return false;
+            if (stockFilter === 'low') {
+                return (
+                    product.available_stock > 0 &&
+                    product.available_stock <= LOW_STOCK_THRESHOLD
+                );
+            }
+            if (stockFilter === 'available') {
+                return product.available_stock > LOW_STOCK_THRESHOLD;
+            }
+            return true;
+        });
+    }, [catalog, search, stockFilter]);
+
+    const hasActiveFilter = Boolean(search.trim()) || stockFilter !== 'all';
 
     return (
-        <div className="space-y-3">
-            {/* Search Box */}
-            <div className="relative">
-                <Search className="absolute left-3 top-2.5 size-4 text-slate-400" />
-                <Input
-                    value={search}
-                    onChange={(e) => setSearch(e.target.value)}
-                    placeholder="Cari obat berdasarkan nama atau barcode..."
-                    className="pl-9 pr-8 text-xs h-9 bg-white dark:bg-neutral-900 border-slate-200 dark:border-neutral-800"
-                />
-                {search && (
-                    <button
-                        type="button"
-                        onClick={() => setSearch('')}
-                        className="absolute right-2.5 top-2.5 text-slate-400 hover:text-slate-600 dark:hover:text-neutral-200"
+        <section
+            aria-label="Katalog produk obat"
+            className="rounded-xl border border-slate-200 bg-white p-4 dark:border-neutral-800 dark:bg-neutral-900"
+        >
+            <div className="space-y-3 border-b border-slate-200 pb-3.5 dark:border-neutral-800">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                    <label
+                        htmlFor="pos-catalog-search"
+                        className="text-sm font-semibold text-slate-900 dark:text-white"
                     >
-                        <X className="size-4" />
-                    </button>
-                )}
+                        Katalog Obat
+                    </label>
+                    <p
+                        aria-live="polite"
+                        className="text-xs font-medium text-slate-600 dark:text-neutral-400"
+                    >
+                        Menampilkan {filteredCatalog.length} dari {catalog.length} obat
+                    </p>
+                </div>
+
+                <div className="flex flex-col gap-2.5 md:flex-row md:items-center">
+                    <div className="relative flex-1">
+                        <Search
+                            aria-hidden="true"
+                            className="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-slate-500 dark:text-neutral-400"
+                        />
+                        <Input
+                            id="pos-catalog-search"
+                            ref={searchInputRef}
+                            type="search"
+                            value={search}
+                            onChange={(e) => setSearch(e.target.value)}
+                            placeholder="Cari nama obat atau barcode (tekan /)"
+                            className="h-11 rounded-lg border-slate-300 bg-slate-50/70 pl-10 pr-11 text-sm text-slate-900 placeholder:text-slate-500 focus-visible:border-teal-700 focus-visible:bg-white focus-visible:ring-2 focus-visible:ring-teal-700/25 dark:border-neutral-700 dark:bg-neutral-950 dark:text-white dark:placeholder:text-neutral-400 dark:focus-visible:border-teal-400"
+                        />
+                        {search && (
+                            <button
+                                type="button"
+                                onClick={() => setSearch('')}
+                                aria-label="Hapus kata kunci pencarian"
+                                className="absolute top-1/2 right-1 inline-flex size-9 -translate-y-1/2 items-center justify-center rounded-md text-slate-600 hover:bg-slate-200/80 hover:text-slate-900 focus-visible:ring-2 focus-visible:ring-teal-700 dark:text-neutral-400 dark:hover:bg-neutral-800 dark:hover:text-white"
+                            >
+                                <X className="size-4" aria-hidden="true" />
+                            </button>
+                        )}
+                    </div>
+
+                    <div
+                        role="group"
+                        aria-label="Filter status stok katalog"
+                        className="flex items-center gap-1.5 overflow-x-auto pb-0.5 md:pb-0"
+                    >
+                        {STOCK_FILTERS.map((filter) => {
+                            const isActive = stockFilter === filter.value;
+                            return (
+                                <button
+                                    key={filter.value}
+                                    type="button"
+                                    aria-pressed={isActive}
+                                    onClick={() => setStockFilter(filter.value)}
+                                    className={cn(
+                                        'min-h-11 shrink-0 rounded-lg border px-3 text-xs font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-teal-700 focus-visible:ring-offset-1',
+                                        isActive
+                                            ? 'border-teal-700 bg-teal-700 text-white dark:border-teal-400 dark:bg-teal-500 dark:text-slate-950'
+                                            : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-100 dark:border-neutral-700 dark:bg-neutral-950 dark:text-neutral-200 dark:hover:bg-neutral-800',
+                                    )}
+                                >
+                                    {filter.label}
+                                </button>
+                            );
+                        })}
+                    </div>
+                </div>
             </div>
 
-            {/* Product Cards Grid */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3 max-h-[calc(100vh-270px)] overflow-y-auto pr-1">
-                {filteredCatalog.length > 0 ? (
-                    filteredCatalog.map((product) => {
-                        const isOutOfStock = product.available_stock <= 0;
-                        const defaultUnit = product.units[0];
-
-                        const isJustAdded = addedId === product.id;
-
-                        return (
-                            <Card
-                                key={product.id}
-                                className={cn(
-                                    'border-slate-200/80 dark:border-neutral-800 shadow-xs transition-all duration-200 bg-white dark:bg-neutral-900',
-                                    isOutOfStock && 'opacity-60 bg-slate-50/50',
-                                    !isOutOfStock && !isJustAdded && 'hover:border-teal-400 hover:shadow-sm active:scale-[0.99]',
-                                    isJustAdded && 'border-primary ring-2 ring-primary/40 shadow-md scale-[1.02] bg-teal-50/20 dark:bg-teal-950/20'
-                                )}
-                            >
-                                <CardContent className="p-3 space-y-2.5">
-                                    <div className="flex items-start justify-between gap-2">
-                                        <div className="min-w-0 flex-1">
-                                            <p className="font-bold text-slate-900 dark:text-white text-xs truncate" title={product.name}>
-                                                 {product.name}
-                                             </p>
-                                             <p className="font-mono text-[10px] text-slate-400 truncate">
-                                                 {product.barcode ? `Barcode: ${product.barcode}` : 'Non-Barcode'}
-                                             </p>
-                                         </div>
-
-                                         <Badge
-                                             variant={isOutOfStock ? 'destructive' : 'secondary'}
-                                             className={`text-[10px] shrink-0 font-mono ${
-                                                 isOutOfStock
-                                                     ? 'bg-red-50 text-red-700 border-red-200'
-                                                     : product.available_stock <= 10
-                                                     ? 'bg-amber-50 text-amber-800 border-amber-200'
-                                                     : 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                                             }`}
-                                         >
-                                             Stok: {product.available_stock} {product.base_unit_name}
-                                         </Badge>
-                                     </div>
-
-                                     {/* Units & Quick Add */}
-                                     <div className="pt-2 border-t border-slate-100 dark:border-neutral-800 flex items-center justify-between gap-2">
-                                         <div>
-                                             <span className="text-[10px] text-slate-400 block">
-                                                 {defaultUnit?.unit_name || 'Satuan'}:
-                                             </span>
-                                             <span className="font-mono text-xs font-bold text-primary dark:text-teal-400">
-                                                 {formatCurrency(defaultUnit?.selling_price || 0)}
-                                             </span>
-                                         </div>
-
-                                         <Button
-                                             type="button"
-                                             size="sm"
-                                             disabled={isOutOfStock}
-                                             onClick={() => handleAddToCart(product, defaultUnit)}
-                                             className={cn(
-                                                 'h-7 px-2.5 text-xs font-semibold transition-all duration-150 cursor-pointer gap-1 active:scale-85 select-none',
-                                                 isJustAdded
-                                                     ? 'bg-primary text-white border-primary shadow-xs scale-105'
-                                                     : 'bg-teal-50 text-primary hover:bg-primary hover:text-white dark:bg-teal-950/60 dark:text-teal-300 border border-teal-200 dark:border-teal-800'
-                                             )}
-                                         >
-                                             {isJustAdded ? (
-                                                 <>
-                                                     <Check className="size-3.5 stroke-[2.5] animate-in zoom-in-50 duration-150" />
-                                                     <span className="animate-in fade-in duration-150">+1 Masuk</span>
-                                                 </>
-                                             ) : (
-                                                 <>
-                                                     <Plus className="size-3 stroke-[2.5]" />
-                                                     <span>Tambah</span>
-                                                 </>
-                                             )}
-                                         </Button>
-                                     </div>
-                                 </CardContent>
-                             </Card>
-                        );
-                    })
-                ) : (
-                    <div className="col-span-full flex flex-col items-center justify-center p-12 text-center text-slate-400 dark:text-neutral-500 rounded-xl border border-dashed border-slate-200 dark:border-neutral-800">
-                        <Package className="size-8 stroke-[1.25] text-slate-300 dark:text-neutral-600 mb-2" />
-                        <p className="text-xs font-semibold">Tidak Ada Produk Sesuai</p>
-                        <p className="text-[11px] text-slate-400 mt-0.5">
-                            Coba ubah kata kunci pencarian nama atau scan barcode obat lain.
+            <div className="mt-4 lg:max-h-[calc(100dvh-310px)] lg:overflow-y-auto lg:pr-1">
+                {catalog.length === 0 ? (
+                    <div className="flex flex-col items-center justify-center rounded-lg border border-dashed border-slate-300 bg-slate-50/70 px-6 py-12 text-center dark:border-neutral-700 dark:bg-neutral-950/60">
+                        <Package
+                            aria-hidden="true"
+                            className="mb-3 size-9 text-slate-500 dark:text-neutral-400"
+                        />
+                        <h2 className="text-sm font-semibold text-slate-900 dark:text-white">
+                            Belum Ada Obat Siap Jual
+                        </h2>
+                        <p className="mt-1 max-w-sm text-xs leading-relaxed text-slate-600 dark:text-neutral-400">
+                            Katalog kasir hanya menampilkan produk yang memiliki batch aktif dengan stok lebih dari nol dan belum kedaluwarsa.
                         </p>
+                        {canManageInventory && (
+                            <Button
+                                asChild
+                                className="mt-4 h-11 rounded-lg bg-teal-700 px-4 text-xs font-semibold text-white hover:bg-teal-800 dark:bg-teal-500 dark:text-slate-950 dark:hover:bg-teal-400"
+                            >
+                                <Link href="/admin/inventory">Kelola Stok di Inventori</Link>
+                            </Button>
+                        )}
+                    </div>
+                ) : filteredCatalog.length === 0 ? (
+                    <div className="flex flex-col items-center justify-center rounded-lg border border-dashed border-slate-300 bg-slate-50/70 px-6 py-12 text-center dark:border-neutral-700 dark:bg-neutral-950/60">
+                        <Search
+                            aria-hidden="true"
+                            className="mb-3 size-8 text-slate-500 dark:text-neutral-400"
+                        />
+                        <h2 className="text-sm font-semibold text-slate-900 dark:text-white">
+                            Obat Tidak Ditemukan
+                        </h2>
+                        <p className="mt-1 max-w-sm text-xs leading-relaxed text-slate-600 dark:text-neutral-400">
+                            Tidak ada produk yang cocok dengan pencarian atau filter stok yang sedang aktif.
+                        </p>
+                        {hasActiveFilter && (
+                            <Button
+                                type="button"
+                                variant="outline"
+                                onClick={() => {
+                                    setSearch('');
+                                    setStockFilter('all');
+                                }}
+                                className="mt-4 h-11 rounded-lg border-slate-300 px-4 text-xs font-semibold text-slate-800 hover:bg-slate-100 dark:border-neutral-700 dark:text-neutral-200 dark:hover:bg-neutral-800"
+                            >
+                                Reset Pencarian dan Filter
+                            </Button>
+                        )}
+                    </div>
+                ) : (
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 2xl:grid-cols-3">
+                        {filteredCatalog.map((product) => (
+                            <PosCatalogProductCard
+                                key={product.id}
+                                product={product}
+                                qtyInCart={cartQtyByProduct[product.id] ?? 0}
+                                isJustAdded={addedId === product.id}
+                                lowStockThreshold={LOW_STOCK_THRESHOLD}
+                                onAddToCart={handleAddToCart}
+                            />
+                        ))}
                     </div>
                 )}
             </div>
-        </div>
+        </section>
     );
 }
